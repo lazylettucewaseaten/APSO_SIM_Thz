@@ -1,0 +1,154 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+
+\title{User Re-association in the TeraMove Framework:\\ Why the Strongest-AP Rule Is Already Optimal}
+\author{TeraMove team, IIT Bhilai}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove that, in the system model of TeraMove (Sec.~III of the short paper), user re-association has no freedom left to exploit. Re-association is implemented: every user is served by the strongest AP for the current crowd. We show that this rule is optimal for density-weighted coverage, for every AP layout (Tiers 1 to 4), every crowd, and every transmit power vector, including APs that sleep. We also show that, with per-user rate demands and per-AP airtime budgets, each user has at most one AP that can serve it, so no load-aware association can serve more demand. The proofs use only the shared-channel, full-buffer SINR of the model. For a load-coupled interference model, where the proof does not apply, we report measurements on 30 crowds that show the same outcome.
+\end{abstract}
+
+\section{System model}
+
+The floor is divided into cells $c \in \mathcal{C}$ (1~m $\times$ 1~m). The human-density map gives a weight $D(c) \in [0,1]$ per cell. Let $\mathcal{A}$ be the set of APs. For a given AP layout (positions, heights, azimuths and beamwidths, as set by the MILP and by Tiers 2 to 4) and a given crowd, let $g_{a,c} > 0$ be the received power at cell $c$ from AP $a$ at full transmit power. It includes path loss, molecular absorption, wall losses, the expected human-blockage loss and the antenna gains. Each AP transmits with a power factor $p_a \in [0,1]$; $p_a = 0$ means the AP sleeps. The received power is
+\begin{equation}
+S_{a,c} = p_a\, g_{a,c}, \qquad T_c = \sum_{b \in \mathcal{A}} S_{b,c}.
+\end{equation}
+All APs share one channel and every awake AP transmits all the time (full buffer). This is the model of the short paper. A cell served by AP $a$ has
+\begin{equation}
+\mathrm{SINR}_{a,c} = \frac{S_{a,c}}{N_0 + T_c - S_{a,c}},
+\label{eq:sinr}
+\end{equation}
+where $N_0 > 0$ is the noise power. The cell is covered if $\mathrm{SINR}_{a,c} \ge \gamma$, with $\gamma = 10^{5/10} \approx 3.16$ (5~dB).
+
+\begin{definition}[Association]
+An association is a map $\sigma : \mathcal{C} \to \mathcal{A}$; cell $c$ is served by AP $\sigma(c)$. The strongest-AP association is $\sigma^*(c) = \arg\max_{a} S_{a,c}$ (ties broken by index). The density-weighted coverage of $\sigma$ is
+\begin{equation}
+\mathrm{Cov}(\sigma) = \frac{\sum_{c} D(c)\, \mathbf{1}\left[\mathrm{SINR}_{\sigma(c),c} \ge \gamma\right]}{\sum_{c} D(c)}.
+\end{equation}
+\end{definition}
+
+\section{Main results}
+
+\begin{lemma}[SINR grows with its own signal]
+\label{lem:mono}
+For a fixed cell $c$ and fixed powers, $\mathrm{SINR}_{a,c} \ge \mathrm{SINR}_{b,c}$ if and only if $S_{a,c} \ge S_{b,c}$.
+\end{lemma}
+\begin{proof}
+The function $f(s) = s / (N_0 + T_c - s)$ is strictly increasing on $[0, T_c]$, because its numerator grows and its denominator, which stays at least $N_0 > 0$, falls as $s$ grows. Both $\mathrm{SINR}_{a,c} = f(S_{a,c})$ and $\mathrm{SINR}_{b,c} = f(S_{b,c})$ use the same $T_c$.
+\end{proof}
+
+\begin{lemma}[At most one AP can serve a cell]
+\label{lem:one}
+If $\gamma \ge 1$, then for every cell $c$ at most one AP satisfies $\mathrm{SINR}_{a,c} \ge \gamma$.
+\end{lemma}
+\begin{proof}
+Suppose two different APs $a$ and $b$ both satisfy the condition. Since $T_c - S_{a,c} \ge S_{b,c}$,
+\[
+S_{a,c} \ge \gamma \left(N_0 + T_c - S_{a,c}\right) \ge \gamma \left(N_0 + S_{b,c}\right) > \gamma\, S_{b,c},
+\]
+and in the same way $S_{b,c} > \gamma\, S_{a,c}$. Combining the two gives $S_{a,c} > \gamma^2 S_{a,c}$, so $\gamma^2 < 1$ (note $S_{a,c} > 0$ because $S_{a,c} \ge \gamma N_0 > 0$). This contradicts $\gamma \ge 1$.
+\end{proof}
+
+\begin{theorem}[The strongest-AP rule is optimal and unique]
+\label{thm:main}
+Let $\gamma \ge 1$. For every AP layout, every crowd and every power vector $p \in [0,1]^{|\mathcal{A}|}$:
+\begin{enumerate}
+\item $\mathrm{Cov}(\sigma) \le \mathrm{Cov}(\sigma^*)$ for every association $\sigma$;
+\item every association that reaches $\mathrm{Cov}(\sigma^*)$ serves each covered cell with the same AP as $\sigma^*$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1) Let cell $c$ be covered under $\sigma$, i.e., $\mathrm{SINR}_{\sigma(c),c} \ge \gamma$. By definition $S_{\sigma^*(c),c} \ge S_{\sigma(c),c}$, so by Lemma~\ref{lem:mono} $\mathrm{SINR}_{\sigma^*(c),c} \ge \gamma$, and $c$ is covered under $\sigma^*$ too. The covered set of $\sigma$ is a subset of the covered set of $\sigma^*$, and the weights $D(c)$ are non-negative.
+
+(2) If $\mathrm{Cov}(\sigma) = \mathrm{Cov}(\sigma^*)$, then every cell with $D(c) > 0$ covered by $\sigma^*$ is also covered by $\sigma$. By Lemma~\ref{lem:one} the cell has only one AP that reaches $\gamma$, so $\sigma(c) = \sigma^*(c)$.
+\end{proof}
+
+The theorem does not depend on how the layout was obtained. It holds for the MILP layout, for the commissioned layout, and for the output of each tier, because $g_{a,c}$ enters only through $S_{a,c}$. It also holds for every crowd, since the crowd changes only the values $g_{a,c}$, and for every power vector, including sleeping APs, since $p_a$ also enters only through $S_{a,c}$.
+
+\begin{corollary}[Rate demands and airtime budgets]
+\label{cor:rate}
+Give every cell a rate demand $d_c \ge 0$. Let AP $a$ share its time among its users, so that a cell served at $\mathrm{SINR}_{a,c} \ge \gamma$ needs airtime $\tau_{a,c} = d_c / r_{a,c}$ with $r_{a,c} = B \log_2(1 + \mathrm{SINR}_{a,c})$, and the airtime of each AP is at most 1. Let $\gamma \ge 1$ and keep the full-buffer SINR~\eqref{eq:sinr}. Then every cell has at most one AP that can serve it, namely $\sigma^*(c)$, and the maximum served demand equals
+\[
+\sum_{a \in \mathcal{A}} \; \max_{\mathcal{U} \subseteq \mathcal{C}_a} \Big\{ \sum_{c \in \mathcal{U}} d_c \;:\; \sum_{c \in \mathcal{U}} \tau_{a,c} \le 1 \Big\},
+\qquad \mathcal{C}_a = \{c : \sigma^*(c) = a,\ \mathrm{SINR}_{a,c} \ge \gamma\}.
+\]
+The problem splits into one independent admission (knapsack) problem per AP. No association decision remains, so no load-aware association can serve more demand than the strongest-AP rule followed by admission at each AP.
+\end{corollary}
+\begin{proof}
+A cell can be served only by an AP with $\mathrm{SINR}_{a,c} \ge \gamma$. By Lemma~\ref{lem:one} and Lemma~\ref{lem:mono} that AP, if it exists, is $\sigma^*(c)$. The sets $\mathcal{C}_a$ are therefore disjoint, and the airtime budgets are separate per AP, so the maximization splits by AP.
+\end{proof}
+
+\begin{remark}[Power control and sleep do not create association choices]
+Power control changes $p$, and sleep sets some $p_a = 0$. By Theorem~\ref{thm:main}, for every choice of $p$ the best association is again the strongest AP at those powers. So a joint ``association plus power'' optimizer can always fix $\sigma = \sigma^*(p)$ and optimize only $p$. Association is a consequence of the powers and the layout, not an extra decision variable.
+\end{remark}
+
+\begin{remark}[What re-association still does]
+Re-association is implemented and needed. When the crowd moves, $\sigma^*$ changes: a user whose AP is blocked moves to the strongest remaining AP, if one reaches $\gamma$. The results above show only that no other rule can do better. The number of such handovers per crowd shift is still a useful metric.
+\end{remark}
+
+\section{When the proof does not apply}
+
+The proof uses two facts of the model: $\gamma \ge 1$ (0~dB or more), and full-buffer interference on one shared channel. The result can fail if:
+\begin{enumerate}
+\item the SINR threshold is below 0~dB;
+\item APs use different channels (only same-channel APs interfere);
+\item interference is load-coupled: AP $b$ transmits only a fraction $\rho_b \le 1$ of the time, so the denominator of~\eqref{eq:sinr} becomes $N_0 + \sum_{b \ne a} \rho_b S_{b,c}$; then two APs can both reach $\gamma$ when their loads are small.
+\end{enumerate}
+For case~3 we have no proof, so we measured it. Even with interference removed completely, a crowd cell almost never has two APs with SNR $\ge$ 5~dB (Table~\ref{tab:snr}). The reason is the link budget of the model: noise of $-64$~dBm over 10~GHz, 20~dBm transmit power, a 0~dBi user antenna, 20~dB human-body loss, wall losses, and no AP gain outside the beam. Only the AP closest to a crowd can reach it. Table~\ref{tab:lc} shows that load-aware association under load-coupled interference serves exactly the same demand as the strongest-AP rule in all 30 crowds.
+
+\begin{table}[h]
+\centering
+\caption{Crowd cells that can be served by one or by two APs (commissioned 14-AP layout, 10 crowds per level; SNR ignores interference).}
+\label{tab:snr}
+\begin{tabular}{lccc}
+\toprule
+Crowd level & $\ge 1$ AP at SNR $\ge$ 5 dB & $\ge 2$ APs at SNR $\ge$ 5 dB & $\ge 2$ APs at SINR $\ge$ 5 dB \\
+\midrule
+Empty floor (all cells) & 97.5\% & 0.6\% & 0\% \\
+Low (3 clusters) & 60.3\% & 0.4\% & 0\% \\
+Medium (6 clusters) & 56.0\% & 0.6\% & 0\% \\
+High (9 clusters) & 51.8\% & 0.7\% & 0\% \\
+Ultra-dense (12 clusters) & 49.2\% & 0.5\% & 0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Served demand with load-coupled interference (30 crowds, 9 clusters). Demand of a cell = $R \cdot D(c)$; loads and association solved by a damped fixed-point iteration from full load. ``Load-aware'' is a greedy generalized-assignment association on airtime.}
+\label{tab:lc}
+\begin{tabular}{llccc}
+\toprule
+Layout & $R$ (Gb/s) & Strongest AP & Load-aware & Gain \\
+\midrule
+Tier 1 (commissioned) & 1 & 44.5\% & 44.5\% & 0.0 pp \\
+Tier 1 (commissioned) & 10 & 42.8\% & 42.8\% & 0.0 pp \\
+Tier 1 (commissioned) & 20 & 31.1\% & 31.1\% & 0.0 pp \\
+Tier 1 (commissioned) & 40 & 18.6\% & 18.6\% & 0.0 pp \\
+Tier 4 & 1 & 99.2\% & 99.2\% & 0.0 pp \\
+Tier 4 & 10 & 87.8\% & 87.8\% & 0.0 pp \\
+Tier 4 & 20 & 63.0\% & 63.0\% & 0.0 pp \\
+Tier 4 & 40 & 38.2\% & 38.2\% & 0.0 pp \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusion}
+
+In the TeraMove model (one shared THz channel, full-buffer interference, SINR threshold 5~dB), re-association to the strongest AP gives the maximum density-weighted coverage and the maximum served demand, for every layout, crowd and power vector (Theorem~\ref{thm:main}, Corollary~\ref{cor:rate}). Re-association is therefore implemented, but it cannot be improved and cannot be a separate optimization variable. The decisions that remain are the AP powers, AP sleep, and the AP geometry (Tiers 2 to 4). Association becomes a real decision only if the model changes, for example with several channels, a SINR threshold below 0~dB, or a directional user antenna that lets two APs reach the same cell.
+
+\end{document}
