@@ -35,6 +35,7 @@ from teramove_eval.run_short import (DEN_CROWD, N_SEEDS, SEQ_CROWD, TIER_CROWD, 
                                      coverage, step_arm)
 
 from . import config as X
+from . import throughput as TH
 from .power import gain_matrix, jps, serve, GAMMA
 from .transition import durations, earliest_safe, parallel, sequential, simulate, waves
 
@@ -73,15 +74,22 @@ def instant_handovers(G0, G1, w):
     return {"kept": float(w[both].sum() / W), "switch": float(w[both & (a0 != a1)].sum() / W)}
 
 
-def event(L0, L1, dens, keep_trace=False):
-    """Everything measured on one adaptation event."""
+def event(L0, L1, dens, keep_trace=False, n_users=X.N_USERS):
+    """Everything measured on one adaptation event.  The thr* keys and the "thr" entry of
+    every schedule hold the throughput study (throughput.py); n_users is the user count."""
     w = np.ascontiguousarray(dens, float).ravel()
     G0, G1 = gain_matrix(L0, dens), gain_matrix(L1, dens)
     out = {"cov0": coverage(L0, dens), "cov1": coverage(L1, dens),
            "disp": float(durations(L0, L1).sum() * X.SPEED),
            "jps0": jps_summary(G0, w), "jps1": jps_summary(G1, w),
            "sentinel1": sentinel_summary(G1, w),
-           "instant": instant_handovers(G0, G1, w)}
+           "instant": instant_handovers(G0, G1, w),
+           "n_users": n_users,
+           "thr0": TH.snapshot(G0, w, n_users, small=True),
+           "thr1": TH.snapshot(G1, w, n_users, hist=TH.HIST),
+           "thr_sentinel1": TH.sentinel(G1, w, FLOOR_KEEP, n_users),
+           "thr_sweep1": TH.sweeps(G1, w, n_users),
+           "assoc1": TH.assoc_check(G1, w, n_users)}
     t = time.perf_counter()
     st_w, n_waves, forced = waves(L0, L1, dens)
     out["waves_info"] = {"n_waves": n_waves, "forced": forced, "plan_s": time.perf_counter() - t}
@@ -95,7 +103,8 @@ def event(L0, L1, dens, keep_trace=False):
     out["sched"] = {}
     for name in SCHEDULES:
         st, smart = plan[name]
-        r = simulate(L0, L1, dens, st, smart=smart)
+        r = simulate(L0, L1, dens, st, smart=smart,
+                     rate=TH.MoveRates(G1, w, n_users, smart, keep_trace))
         if not keep_trace:
             r.pop("trace"); r.pop("times")
         out["sched"][name] = r
@@ -111,7 +120,8 @@ def _tiers_task(seed):
     dens = density(TIER_CROWD + seed)
     w = np.ascontiguousarray(dens, float).ravel()
     prev, cur = [dict(r) for r in L0], L0
-    tiers = {1: {"coverage": coverage(L0, dens), "jps": jps_summary(gain_matrix(L0, dens), w)}}
+    tiers = {1: {"coverage": coverage(L0, dens), "jps": jps_summary(gain_matrix(L0, dens), w),
+                 "thr": TH.snapshot(gain_matrix(L0, dens), w)}}
     placed = L0
     for tier in (2, 3, 4):
         sd = greedy_seed(cur, dens, WALLS) if tier == 4 else None
@@ -119,7 +129,8 @@ def _tiers_task(seed):
                             seed_routers=sd)
         placed = hungarian_reassign(prev, cur)
         tiers[tier] = {"coverage": coverage(placed, dens),
-                       "jps": jps_summary(gain_matrix(placed, dens), w)}
+                       "jps": jps_summary(gain_matrix(placed, dens), w),
+                       "thr": TH.snapshot(gain_matrix(placed, dens), w)}
     out = {"seed": seed, "tiers": tiers, "event": event(L0, placed, dens, keep_trace=True)}
     if seed == 0:                                   # for the crowd map figure
         out["map"] = {"L0": L0, "L1": placed, "density": np.asarray(dens).tolist(),
@@ -152,7 +163,11 @@ def _density_task(args):
     routers, serving = commissioned()
     dens = density(DEN_CROWD + seed, DENSITY_LEVELS[level])
     new, c1, log = step_arm("teramove", routers, dens, serving)
-    ev = event(routers, new, dens)
+    # users scale with the crowd size (number of clusters); thr1_fixn keeps the user count
+    # of the default crowd, which separates the load effect from the blockage effect
+    ev = event(routers, new, dens, n_users=X.N_USERS * DENSITY_LEVELS[level] / X.REF_CLUSTERS)
+    w = np.ascontiguousarray(dens, float).ravel()
+    ev["thr1_fixn"] = TH.snapshot(gain_matrix(new, dens), w, X.N_USERS, small=True)
     ev.update({"level": level, "seed": seed, "tier": log[-1]["tier"] if log else None,
                "cov_after": c1})
     return ev

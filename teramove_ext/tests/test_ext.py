@@ -155,3 +155,119 @@ def test_sentinel_keeps_floor(event0):
         assert r["cov"] >= r["cov_full"] - 1e-12
         assert r["floor"] >= f * r["floor_full"] - 1e-9
         assert r["n_awake"] >= base["n_awake"]
+
+
+# ---------------------------------------------------------------- throughput study
+SCHED_KEYS = ("T", "cov_before", "cov_min", "cov_mean", "cov_end", "outage_s", "ho", "multi_ho",
+              "on_time_s", "p_time_s")
+
+
+def digest(ev):
+    """Coverage-study numbers of one event (everything RESULTS.md sections 1 to 5 use)."""
+    d = [ev["cov0"], ev["cov1"], ev["instant"]["kept"], ev["instant"]["switch"]]
+    for blk in ("jps0", "jps1", "sentinel1"):
+        for k in sorted(ev[blk]):
+            d += [ev[blk][k][q] for q in ("cov", "floor", "ptx_w", "n_awake")]
+    for s in sorted(ev["sched"]):
+        d += [ev["sched"][s][q] for q in SCHED_KEYS]
+    return d
+
+
+def results_digest():
+    res = Path(__file__).resolve().parents[1] / "results"
+    load = lambda n: json.loads((res / f"{n}.json").read_text())
+    tiers = load("tiers")
+    return {"tiers": [digest(r["event"]) + [r["tiers"][str(t)]["coverage"] for t in range(1, 5)]
+                      for r in tiers],
+            "temporal": [digest(s) for r in load("temporal") for s in r["steps"]],
+            "density": [digest(e) for e in load("density")]}
+
+
+def test_coverage_results_unchanged():
+    """The throughput study adds keys only: every coverage, handover, outage and energy term
+    in results/*.json equals the value stored before it was added (tests/reference_v1.json)."""
+    ref = json.loads((Path(__file__).resolve().parent / "reference_v1.json").read_text())
+    new = results_digest()
+    for name in ref:
+        assert np.array_equal(np.array(new[name]), np.array(ref[name])), name
+
+
+def test_rate_callback_keeps_simulate(event0):
+    from teramove_ext import throughput as T
+    L0, L1, dens, _ = event0
+    w, G1 = _w(dens), gain_matrix(L1, dens)
+    for smart in (False, True):
+        st = parallel(L0, L1, dens)
+        a = simulate(L0, L1, dens, st, smart=smart)
+        b = simulate(L0, L1, dens, st, smart=smart, rate=T.MoveRates(G1, w, smart=smart))
+        thr = b.pop("thr")
+        assert a == b
+        ref = thr["ref_sum"]
+        for k in ("cov_min", "cov_end", "outage_s", "ho"):
+            assert thr["act"][k] == pytest.approx(a[k], abs=1e-9), k
+        if a["T"] > 0:
+            assert thr["act"]["cov_mean"] == pytest.approx(a["cov_mean"], abs=1e-9)
+        for v in thr.values():
+            if isinstance(v, dict):
+                assert v["deliv"] + v["lost"] == pytest.approx(ref * a["T"])
+                assert v["sum_min"] <= v["sum_mean"] + 1e-9 and v["ho_rate"] >= 0
+        if smart:      # full power on the same beams ends in the reference state
+            assert thr["full"]["sum_end"] == pytest.approx(ref)
+
+
+def test_throughput_model(event0):
+    """Zero rate for uncovered cells, at most B * SE_MAX per AP, and full power with no sleep
+    gives the rates of the plain SINR map of the simulator (teramove_h rate model)."""
+    from teramove_ext import config as X
+    from teramove_ext import throughput as T
+    from teramove_h.config import DEFAULT
+    from teramove_h.network import thz_capacity
+    L0, L1, dens, _ = event0
+    w = _w(dens)
+    top = X.BW_HZ * X.SE_MAX / 1e9
+    for L in (L0, L1):
+        G = gain_matrix(L, dens)
+        n = len(L)
+        for name, v in T.variants(G, w).items():
+            st = T.state(G, v["p"], w)
+            _, ok = coverage(G, v["p"], w)
+            assert np.all(st["r"][~ok] == 0) and np.all(st["r"][ok] > 0), name
+            assert np.all(st["r"] <= st["c"] + 1e-12) and np.all(st["r_er"] <= top + 1e-9)
+            per_ap = np.bincount(st["a"], weights=st["n"] * st["r"], minlength=n)
+            assert per_ap.max() <= top + 1e-9, name
+            per_ap = np.bincount(st["a"], weights=st["n"] * st["r_er"], minlength=n)
+            assert per_ap.max() <= top + 1e-9, name
+            m = T.metrics(st)
+            assert m["sum"] == pytest.approx(per_ap_sum(st, n)) and m["sum_er"] <= m["sum"] + 1e-9
+            assert 0 <= m["p5"] <= m["p50"] and 0 < m["jain"] <= 1 + 1e-12
+        full = T.state(G, np.ones(n), w)
+        s_db = calculate_sinr(L, dens, WALLS)[0].ravel()
+        far = np.abs(s_db - X.SINR_TH_DB) > 1e-4              # not exactly on the threshold
+        ref = thz_capacity(DEFAULT, 10 ** (s_db / 10)) / 1e9
+        # the simulator adds 1e-12 mW to the noise (4e-7 mW): a relative shift of about 1e-6
+        assert np.allclose(full["c"][far], ref[far], rtol=1e-5, atol=1e-9)
+
+
+def per_ap_sum(st, n):
+    return float(np.bincount(st["a"], weights=st["n"] * st["r"], minlength=n).sum())
+
+
+def test_rate_aware_jps(event0):
+    """Rate-preserving JPS never lowers the link rate of a covered crowd cell; the rate-aware
+    JPS keeps the chosen share of it; both use no more power than full power."""
+    from teramove_ext import config as X
+    from teramove_ext import throughput as T
+    L0, L1, dens, _ = event0
+    w = _w(dens)
+    for L in (L0, L1):
+        G = gain_matrix(L, dens)
+        full = T.state(G, np.ones(len(L)), w)
+        cells = full["ok"] & (w > 0)
+        v = T.variants(G, w)
+        rp, ra = T.state(G, v["rp"]["p"], w), T.state(G, v[T.RA]["p"], w)
+        assert np.all(rp["c"][cells] >= full["c"][cells] * (1 - 1e-6))
+        assert np.all(ra["c"][cells] >= X.KEEP_SE * full["c"][cells] * (1 - 1e-6))
+        assert np.all(rp["a"][cells] == full["a"][cells])
+        assert v["rp"]["p"].sum() <= len(L) and v[T.RA]["p"].sum() <= v["rp"]["p"].sum() + 1e-9
+        low = T.state(G, v["m0"]["p"], w)
+        assert low["c"][cells].sum() <= ra["c"][cells].sum() + 1e-9

@@ -138,8 +138,11 @@ class Move:
         return lo
 
 
-def simulate(L0, L1, dens, start, smart=False, dt=X.DT_S):
-    """Step through the move and record coverage, handovers, outage and the energy terms."""
+def simulate(L0, L1, dens, start, smart=False, dt=X.DT_S, rate=None):
+    """Step through the move and record coverage, handovers, outage and the energy terms.
+    rate (optional): a callback with step(G, p, h) and result(T), called with the gains,
+    powers and length of every time point (throughput.MoveRates); its result is returned
+    under "thr".  It does not change any other output."""
     mv = Move(L0, L1, dens)
     w, n = mv.w, mv.n
     start = np.asarray(start, float)
@@ -162,6 +165,8 @@ def simulate(L0, L1, dens, start, smart=False, dt=X.DT_S):
             ho_w += float(w[sw].sum()); ho_count += sw
         h = (ts[k + 1] - t) if k + 1 < len(ts) else 0.0
         outage += h * float(w[ok_end & ~ok].sum())
+        if rate is not None:
+            rate.step(G, p, h)
         covs.append(cov)
         on_time += h * float((p > 0).sum())
         p_time += h * float(p.sum())
@@ -169,15 +174,18 @@ def simulate(L0, L1, dens, start, smart=False, dt=X.DT_S):
     covs = np.array(covs)
     W = w.sum()
     hs = np.diff(ts) if len(ts) > 1 else np.array([])
-    return {"T": T, "cov_before": float(mv.floor), "cov_start": float(covs[0]),
-            "cov_end": float(covs[-1]), "cov_min": float(covs.min()),
-            "cov_mean": float((covs[:-1] * hs).sum() / T) if T > 0 else float(covs[0]),
-            "outage_s": outage / W, "ho": ho_w / W,
-            "multi_ho": float(w[ho_count >= 2].sum() / W),
-            "on_time_s": on_time,                     # integral of the number of awake APs
-            "p_time_s": p_time,                       # integral of the sum of power factors
-            "move_time_s": float(mv.dur.sum()),       # actuator running time (all APs)
-            "trace": covs.tolist(), "times": ts.tolist()}
+    out = {"T": T, "cov_before": float(mv.floor), "cov_start": float(covs[0]),
+           "cov_end": float(covs[-1]), "cov_min": float(covs.min()),
+           "cov_mean": float((covs[:-1] * hs).sum() / T) if T > 0 else float(covs[0]),
+           "outage_s": outage / W, "ho": ho_w / W,
+           "multi_ho": float(w[ho_count >= 2].sum() / W),
+           "on_time_s": on_time,                     # integral of the number of awake APs
+           "p_time_s": p_time,                       # integral of the sum of power factors
+           "move_time_s": float(mv.dur.sum()),       # actuator running time (all APs)
+           "trace": covs.tolist(), "times": ts.tolist()}
+    if rate is not None:
+        out["thr"] = rate.result(T)
+    return out
 
 
 # ---------------------------------------------------------------- schedules

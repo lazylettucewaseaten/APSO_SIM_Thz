@@ -544,6 +544,686 @@ def table_density():
     return "\n".join(out) + "\n"
 
 
+
+# ================================================================ throughput study
+from . import throughput as TH                                     # noqa: E402
+
+RA = TH.RA                                                          # main rate-aware variant
+MV = f"m{X.MARGIN_DB:g}"                                            # JPS of the coverage study
+RMAIN = f"{X.R_MIN_GBPS:g}"
+CAP_M = TH.cap_margin_db()
+VLAB = {"full": "Full power (TeraMove)", "sleep": "Sleep only (awake APs at full power)",
+        "pc": f"Power control only ({X.MARGIN_DB:g} dB margin, no sleep)",
+        "rp": f"Rate-preserving JPS ({CAP_M:.0f} dB margin)",
+        RA: f"Rate-aware JPS (keep {100 * X.KEEP_SE:g}% + {X.R_MIN_GBPS:g} Gb/s floor)"}
+VLAB.update({f"m{m:g}": f"JPS, {m:g} dB margin" for m in TH.THR_MARGINS_DB})
+VLAB.update({f"keep{r:g}": f"Keep {100 * r:g}% of spectral efficiency" for r in X.KEEP_SE_SWEEP})
+VLAB.update({f"ra{r:g}": f"Rate-aware JPS, keep {100 * r:g}%" for r in X.KEEP_SE_SWEEP if r != X.KEEP_SE})
+VLAB.update({f"rate{r:g}": f"Rate-floor JPS, {r:g} Gb/s per user" for r in TH.RATE_SWEEP_GBPS})
+VCOL = {"full": TM, MV: "#edae49", "rp": "#66a182", RA: PR}
+FAMILY = (("SINR margin (0 to 13 dB)", [f"m{m:g}" for m in TH.THR_MARGINS_DB] + ["rp"], "#edae49", "o"),
+          ("Keep a share of spectral efficiency", [f"keep{r:g}" for r in X.KEEP_SE_SWEEP], "#8d96a3", "s"),
+          ("Rate floor per user", [f"rate{r:g}" for r in TH.RATE_SWEEP_GBPS], "#66a182", "^"),
+          ("Rate-aware (share kept + rate floor)", [f"ra{r:g}" for r in X.KEEP_SE_SWEEP], PR, "D"))
+# (schedule, power variant, label) rows of the move tables
+MOVE_ROWS = (("parallel", "act", "Parallel (TeraMove), full power"),
+             ("parallel_smart", "act", f"Parallel + smart transit, JPS {X.MARGIN_DB:g} dB"),
+             ("parallel_smart", "ra", "Parallel + smart transit, rate-aware JPS"),
+             ("sequential", "act", "One at a time, full power"),
+             ("waves", "act", "Waves, full power"),
+             ("ess_smart", "act", f"Earliest safe start + smart transit, JPS {X.MARGIN_DB:g} dB (coverage study)"),
+             ("ess_smart", "full", "Earliest safe start + smart beams, full power"),
+             ("ess_smart", "rp", "Earliest safe start + smart transit, rate-preserving JPS"),
+             ("ess_smart", "ra", "Earliest safe start + smart transit, rate-aware JPS (proposed)"))
+TIER_THR = {t: [r["tiers"][str(t)]["thr"] for r in tiers] for t in range(1, 5)}
+AFTER = [e["thr1"] for e in ALL]                                    # layouts after the move
+
+
+def rel(rows, v, k, base="full"):
+    """Per-event change of metric k of variant v against the base variant (fraction).  Events
+    where the base is 0 are left out (the 5th percentile over all users is 0 when coverage is
+    below 95%)."""
+    return [x[v][k] / x[base][k] - 1 for x in rows if x[base][k] > 0]
+
+
+def pct(x, d=1):
+    return fmt(x, d, 100)
+
+
+def thr_energy(e, sched, var, final, eta=X.ETA_PA, ps=X.P_STATIC_W, pa=X.P_ACT_W, H0=X.T_DWELL_S):
+    """Energy (J) and data (Gb) of one arm over the dwell horizon: the move under `sched` with
+    the powers of `var`, then the layout after the move under the power variant `final`."""
+    H = max(H0, max(e["sched"][s]["T"] for s in SCHED))
+    r = e["sched"][sched]
+    tr = dict(r, on_time_s=r["thr"][var]["on_time_s"], p_time_s=r["thr"][var]["p_time_s"])
+    f = e["thr1"][final]
+    en = event_energy(tr, (f["n_awake"], f["sum_p"]), H, eta_pa=eta, p_static=ps,
+                      p_sleep=0.1 * ps, p_act=pa)["total"]
+    return en, r["thr"][var]["deliv"] + (H - r["T"]) * f["sum"]
+
+
+SYSTEM = (("TeraMove (parallel move, full power)", "parallel", "act", "full"),
+          (f"TeraMove + JPS {X.MARGIN_DB:g} dB after the move", "parallel", "act", MV),
+          (f"Proposed with JPS {X.MARGIN_DB:g} dB (coverage study)", PROP, "act", MV),
+          ("Proposed with rate-preserving JPS", PROP, "rp", "rp"),
+          ("Proposed with rate-aware JPS", PROP, "ra", RA),
+          ("Proposed, throughput-aware (rate-preserving during the move, rate-aware after)",
+           PROP, "rp", RA))
+
+
+# ---------------------------------------------------------------- throughput figures
+def fig_thr_pareto():
+    """Q2: throughput against network power for every power-control family."""
+    fig, axs = plt.subplots(1, 2, figsize=(7.2, 2.5))
+    for ax, key, ylab, ttl in ((axs[0], "sum", "Sum throughput vs full power (%)",
+                                "(a) Total throughput"),
+                               (axs[1], "p5", "5th-percentile user rate vs full power (%)",
+                                "(b) Cell-edge users")):
+        for lab, names, col, mk in FAMILY:
+            x = [100 * (1 - np.mean([a[v]["net_w"] for a in AFTER]) / np.mean([a["full"]["net_w"] for a in AFTER]))
+                 for v in names]
+            y = [ci(np.array(rel(AFTER, v, key)) * 100) for v in names]
+            ax.errorbar(x, [m for m, _ in y], yerr=[h for _, h in y], color=col, marker=mk, ms=3.5,
+                        lw=0.9, capsize=1.5, label=lab)
+        ax.plot([0], [0], marker="*", color=TM, ms=8, ls="none", label="Full power (TeraMove)")
+        ax.axhline(0, ls=":", color="k", lw=0.6)
+        ax.set_xlabel("Network power saved (%)")
+        ax.set_ylabel(ylab)
+        ax.set_title(ttl, fontsize=7.5)
+    for v, txt, off in ((MV, f"JPS {X.MARGIN_DB:g} dB\n(coverage study)", (-34, -24)),
+                        (RA, "rate-aware JPS\n(main setting)", (62, 2))):
+        x = 100 * (1 - np.mean([a[v]["net_w"] for a in AFTER]) / np.mean([a["full"]["net_w"] for a in AFTER]))
+        y = 100 * np.mean(rel(AFTER, v, "sum"))
+        axs[0].annotate(txt, (x, y), xytext=off, textcoords="offset points", ha="center",
+                        fontsize=6, arrowprops={"arrowstyle": "->", "lw": 0.5})
+    h, l = axs[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, frameon=False)
+    fig.tight_layout()
+    save(fig, "fig_thr_pareto")
+
+
+def _thr_trace(evs, sched, var, grid):
+    out = []
+    for e in evs:
+        r = e["sched"][sched]
+        t, c = np.array(r["times"]), np.array(r["thr"][var]["trace"])
+        out.append(c[np.clip(np.searchsorted(t, grid, side="right") - 1, 0, len(c) - 1)])
+    out = np.array(out)
+    return out.mean(0), stats.t.ppf(0.975, len(out) - 1) * out.std(0, ddof=1) / np.sqrt(len(out))
+
+
+def fig_thr_trace():
+    """Q4: sum throughput over time during the Tier-4 move, mean over the 30 tier crowds."""
+    evs = [r["event"] for r in tiers]
+    T = max(e["sched"][s]["T"] for e in evs for s in ("parallel", PROP))
+    grid = np.arange(0.0, np.ceil(T) + 1, 1.0)
+    ref = np.mean([e["sched"]["parallel"]["thr"]["ref_sum"] for e in evs])
+    fig, axs = plt.subplots(1, 2, figsize=(7.2, 2.3))
+    left = (("parallel", "act", TM, "Parallel (TeraMove), full power"),
+            ("parallel_smart", "act", "#edae49", f"Parallel + smart transit, JPS {X.MARGIN_DB:g} dB"),
+            ("waves", "act", "#66a182", "Waves, full power"),
+            (PROP, "act", PR, f"Earliest safe start + smart transit, JPS {X.MARGIN_DB:g} dB"))
+    right = (("parallel", "act", TM, "Parallel (TeraMove), full power"),
+             (PROP, "act", "#edae49", f"Proposed schedule, JPS {X.MARGIN_DB:g} dB"),
+             (PROP, "full", "#8d96a3", "Proposed schedule, full power"),
+             (PROP, "ra", PR, "Proposed schedule, rate-aware JPS"))
+    for ax, rows, ttl in ((axs[0], left, "(a) Schedules, each at its own powers"),
+                          (axs[1], right, "(b) Proposed schedule under three power rules")):
+        for sched, var, col, lab in rows:
+            m, h = _thr_trace(evs, sched, var, grid)
+            ax.plot(grid, m, color=col, lw=1.1, label=lab)
+            ax.fill_between(grid, m - h, m + h, color=col, alpha=0.18, lw=0)
+        ax.axhline(ref, ls="--", color="k", lw=0.7, label="Final layout at full power")
+        ax.set_xlabel("Time since the move started (s)")
+        ax.set_ylabel("Sum throughput (Gb/s)")
+        ax.set_title(ttl, fontsize=7.5)
+        ax.legend(frameon=False, fontsize=5.5, loc="lower right")
+    fig.tight_layout()
+    save(fig, "fig_thr_trace")
+
+
+def fig_thr_cdf():
+    """Q1: distribution of the user rate after the Tier-4 move (30 tier crowds)."""
+    evs = [r["event"]["thr1"] for r in tiers]
+    x = TH.HIST_EDGES[1:]
+    fig, ax = plt.subplots(figsize=(3.6, 2.3))
+    for v in ("full", MV, "rp", RA):
+        cdf = np.array([np.cumsum(e[v]["hist"]) / np.sum(e[v]["hist"]) * 100 for e in evs])
+        m = cdf.mean(0)
+        h = stats.t.ppf(0.975, len(cdf) - 1) * cdf.std(0, ddof=1) / np.sqrt(len(cdf))
+        ax.plot(x, m, color=VCOL[v], lw=1.1, label=VLAB[v], ls="--" if v == "rp" else "-")
+        ax.fill_between(x, m - h, m + h, color=VCOL[v], alpha=0.15, lw=0)
+    ax.axvline(X.R_MIN_GBPS, ls=":", color="k", lw=0.7)
+    ax.text(X.R_MIN_GBPS + 0.4, 3, f"rate target\n{X.R_MIN_GBPS:g} Gb/s", fontsize=6, va="bottom")
+    ax.set_xlim(0, 60)
+    ax.set_ylim(0, 100)
+    ax.set_xlabel("User throughput (Gb/s)")
+    ax.set_ylabel("Users with at most this rate (%)")
+    ax.legend(frameon=False, fontsize=5.5, loc="lower right")
+    save(fig, "fig_thr_cdf")
+
+
+def fig_thr_lost():
+    """Q4 and Q5: data lost during the move, by cause."""
+    evs = [r["event"] for r in tiers]
+    rows = (("parallel", "act", "Parallel\n(TeraMove)"), ("parallel_smart", "act", "Parallel +\nsmart, JPS"),
+            ("waves", "act", "Waves"), (PROP, "act", f"Proposed,\nJPS {X.MARGIN_DB:g} dB"),
+            (PROP, "full", "Proposed,\nfull power"), (PROP, "ra", "Proposed,\nrate-aware"))
+    fig, axs = plt.subplots(1, 2, figsize=(7.2, 2.4))
+    for k, (s, v, lab) in enumerate(rows):
+        t = [e["sched"][s]["thr"][v] for e in evs]
+        out, ho = ci([x["lost_out"] / 1000 for x in t]), np.mean([X.T_HO_S * x["ho_rate"] / 1000 for x in t])
+        rate = ci([(x["lost"] - x["lost_out"]) / 1000 for x in t])
+        axs[0].bar(k - 0.2, out[0], 0.38, yerr=out[1], color="#d1495b", capsize=2,
+                   label="Users with no link (outage)" if k == 0 else None, error_kw={"lw": 0.8})
+        axs[0].bar(k + 0.2, rate[0], 0.38, yerr=rate[1], color="#8d96a3", capsize=2,
+                   label="Rate change of connected users" if k == 0 else None, error_kw={"lw": 0.8})
+        tot = ci([x["lost"] / 1000 for x in t])
+        axs[0].errorbar(k, tot[0], yerr=tot[1], color="k", marker="_", ms=14, capsize=2, lw=0.8,
+                        ls="none", label="Total data lost" if k == 0 else None)
+    axs[0].axhline(0, color="k", lw=0.5)
+    axs[0].set_xticks(range(len(rows)))
+    axs[0].set_xticklabels([r[2] for r in rows], fontsize=5.5)
+    axs[0].set_ylabel("Data lost during the move (1000 Gb)")
+    axs[0].set_title("(a) Data lost vs the final layout from t = 0", fontsize=7.5)
+    axs[0].legend(frameon=False, fontsize=5.5)
+    wdt = 0.36
+    for j, (s, v, lab, col) in enumerate((("parallel", "act", "Parallel (TeraMove)", TM),
+                                          (PROP, "ra", "Proposed, rate-aware", PR))):
+        t = [e["sched"][s]["thr"][v] for e in evs]
+        vals = [ci([x["lost_out"] for x in t])] + [ci([th * x["ho_rate"] for x in t]) for th in X.T_HO_SWEEP_S]
+        bars = axs[1].bar(np.arange(len(vals)) + (j - 0.5) * wdt, [m for m, _ in vals], wdt,
+                          yerr=[h for _, h in vals], color=col, capsize=2, label=lab, error_kw={"lw": 0.8})
+        axs[1].bar_label(bars, labels=[f"{m:.0f}" if m >= 10 else f"{m:.1f}" for m, _ in vals],
+                         padding=2, fontsize=6)
+    axs[1].set_yscale("log")
+    axs[1].set_xticks(range(1 + len(X.T_HO_SWEEP_S)))
+    axs[1].set_xticklabels(["Outage"] + [f"Handover\n{1000 * th:g} ms" for th in X.T_HO_SWEEP_S], fontsize=6.5)
+    axs[1].set_ylabel("Data lost during the move (Gb, log)")
+    axs[1].set_title("(b) Outage vs handover interruption", fontsize=7.5)
+    axs[1].margins(y=0.25)
+    axs[1].legend(frameon=False, fontsize=6)
+    fig.tight_layout()
+    save(fig, "fig_thr_lost")
+
+
+def fig_thr_levels():
+    """Q6: user throughput against the crowd level (density experiment)."""
+    levels = ("Low", "Medium", "High", "Ultra-dense")
+    by = {lv: [e for e in density if e["level"] == lv] for lv in levels}
+    names = [f"{lv}\n({c})" for lv, c in zip(levels, (3, 6, 9, 12))]
+    fig, axs = plt.subplots(1, 3, figsize=(7.2, 2.2))
+    for ax, key, ttl, ylab in ((axs[0], "mean", "(a) Mean user throughput", "Gb/s per user"),
+                               (axs[1], "p5", "(b) 5th-percentile user throughput", "Gb/s per user")):
+        _bars2(ax, names, [[e["thr1"]["full"][key] for e in by[lv]] for lv in levels],
+               [[e["thr1"][RA][key] for e in by[lv]] for lv in levels], "{:.1f}",
+               "Full power (TeraMove)", "Rate-aware JPS")
+        ax.set_title(ttl, fontsize=7.5)
+        ax.set_ylabel(ylab)
+    x, wdt = np.arange(len(levels)), 0.36
+    for off, key, col, lab in ((-wdt / 2, "thr1", "#8d96a3", "Users grow with the crowd"),
+                               (wdt / 2, "thr1_fixn", "#edae49", f"{X.N_USERS} users at every level")):
+        v = [ci([e[key]["full"]["mean"] for e in by[lv]]) for lv in levels]
+        bars = axs[2].bar(x + off, [m for m, _ in v], wdt, yerr=[h for _, h in v], color=col,
+                          capsize=2, label=lab, error_kw={"lw": 0.8})
+        axs[2].bar_label(bars, labels=[f"{m:.1f}" for m, _ in v], padding=2, fontsize=6)
+    axs[2].set_xticks(x)
+    axs[2].set_xticklabels(names, fontsize=6.5)
+    axs[2].margins(y=0.18)
+    axs[2].set_title("(c) Load vs blockage (full power)", fontsize=7.5)
+    axs[2].set_ylabel("Gb/s per user")
+    for ax in axs:
+        ax.set_xlabel("Crowd level (number of clusters)", fontsize=7)
+    h, l = axs[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", bbox_to_anchor=(0.36, 1.0), ncol=2, frameon=False)
+    h, l = axs[2].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", bbox_to_anchor=(0.85, 1.0), ncol=1, frameon=False)
+    fig.tight_layout()
+    save(fig, "fig_thr_levels")
+
+
+# ---------------------------------------------------------------- throughput tables
+def table_thr_jps():
+    """Q1: every tier layout, full power against the JPS variants."""
+    out = ["| Tier | Power rule | Sum throughput (Gb/s) | Change vs full power | Mean per user (Gb/s) | "
+           "5th percentile, all users (Gb/s) | 5th percentile, served users (Gb/s) | Users served (%) | "
+           "Mean SINR (dB) | Served users at the SE cap (%) | Radiated power (W) | Network power (W) |",
+           "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for t in range(1, 5):
+        q = TIER_THR[t]
+        for v in ("full", "sleep", "pc") + tuple(f"m{m:g}" for m in X.MARGIN_SWEEP_DB) + ("rp", RA):
+            g = lambda k: [x[v][k] for x in q]
+            ch = "0" if v == "full" else pct(rel(q, v, "sum")) + "%"
+            out.append(f"| {t} | {VLAB[v]} | {fmt(g('sum'))} | {ch} | {fmt(g('mean'), 2)} | "
+                       f"{fmt(g('p5'), 2)} | {fmt(g('p5_srv'), 2)} | {pct(g('served'))} | "
+                       f"{fmt(g('sinr_db'))} | {pct(g('at_cap'))} | {fmt(g('ptx_w'), 3)} | "
+                       f"{fmt(g('net_w'))} |")
+    return "\n".join(out) + "\n"
+
+
+def table_thr_split():
+    """Q1: where the JPS loss comes from (sleep, power cut, SE cap)."""
+    out = ["| Tier | Margin | Sleep only | Power control only | JPS (both) | JPS if there were no SE cap | "
+           "Mean SINR, full to JPS (dB) | Users at the SE cap, full to JPS (%) | Awake APs |",
+           "|---|---|---|---|---|---|---|---|---|"]
+    for t in range(1, 5):
+        q = TIER_THR[t]
+        for m in X.MARGIN_SWEEP_DB:
+            v = f"m{m:g}"
+            pc = pct(rel(q, "pc", "sum")) + "%" if m == X.MARGIN_DB else "n/a"
+            out.append(f"| {t} | {m:g} dB | {pct(rel(q, 'sleep', 'sum'))}% | {pc} | "
+                       f"{pct(rel(q, v, 'sum'))}% | {pct(rel(q, v, 'sum_nocap'))}% | "
+                       f"{np.mean([x['full']['sinr_db'] for x in q]):.1f} to "
+                       f"{np.mean([x[v]['sinr_db'] for x in q]):.1f} | "
+                       f"{100 * np.mean([x['full']['at_cap'] for x in q]):.0f} to "
+                       f"{100 * np.mean([x[v]['at_cap'] for x in q]):.0f} | "
+                       f"{np.mean([x[v]['n_awake'] for x in q]):.1f} |")
+    return "\n".join(out) + "\n"
+
+
+def table_thr_pareto(rows, label):
+    """Q2: energy against throughput for every power rule."""
+    names = [v for _, fam, _, _ in FAMILY for v in fam]
+    names = ["sleep"] + list(dict.fromkeys(names))
+    sav = {v: np.mean([1 - x[v]["net_w"] / x["full"]["net_w"] for x in rows]) for v in names}
+    los = {v: np.mean(rel(rows, v, "sum")) for v in names}
+    front = {v for v in names if not any((sav[u] >= sav[v] and los[u] >= los[v]) and
+                                         (sav[u] > sav[v] + 1e-9 or los[u] > los[v] + 1e-9)
+                                         for u in names)}
+    out = [f"| Power rule ({label}) | Network power saved (%) | Radiated power saved (%) | "
+           "Sum throughput change (%) | 5th-percentile user rate change (%) | "
+           f"Users below {X.R_MIN_GBPS:g} Gb/s (%) | Jain fairness | On the front |",
+           "|---|---|---|---|---|---|---|---|",
+           f"| {VLAB['full']} | 0 | 0 | 0 | 0 | {pct([x['full']['below'][RMAIN] for x in rows])} | "
+           f"{fmt([x['full']['jain'] for x in rows], 2)} | |"]
+    for v in names:
+        out.append(f"| {VLAB[v]} | {pct([1 - x[v]['net_w'] / x['full']['net_w'] for x in rows])} | "
+                   f"{pct([1 - x[v]['ptx_w'] / x['full']['ptx_w'] for x in rows])} | "
+                   f"{pct(rel(rows, v, 'sum'))} | {pct(rel(rows, v, 'p5'))} | "
+                   f"{pct([x[v]['below'][RMAIN] for x in rows])} | {fmt([x[v]['jain'] for x in rows], 2)} | "
+                   f"{'yes' if v in front else ''} |")
+    out += ["", f"Wilcoxon, rate-aware JPS vs JPS {X.MARGIN_DB:g} dB: sum throughput p "
+            f"{wil([x[RA]['sum'] for x in rows], [x[MV]['sum'] for x in rows])}, network power p "
+            f"{wil([x[RA]['net_w'] for x in rows], [x[MV]['net_w'] for x in rows])}, "
+            "5th-percentile user rate p "
+            f"{wil([x[RA]['p5'] for x in rows], [x[MV]['p5'] for x in rows])}. "
+            f"Rate-preserving JPS vs full power: sum throughput p "
+            f"{wil([x['rp']['sum'] for x in rows], [x['full']['sum'] for x in rows])}."]
+    return "\n".join(out) + "\n"
+
+
+def table_thr_sentinel(evs):
+    """Q3: sentinel APs."""
+    out = ["| Floor kept | Awake APs | Sum throughput (Gb/s) | Change vs full power (%) | "
+           "Mean per user (Gb/s) | 5th percentile (Gb/s) | Mean SINR (dB) | Network power (W) |",
+           "|---|---|---|---|---|---|---|---|"]
+    full = [e["thr1"]["full"] for e in evs]
+    out.append(f"| Full power, all awake (TeraMove) | 14 | {fmt([x['sum'] for x in full])} | 0 | "
+               f"{fmt([x['mean'] for x in full], 2)} | {fmt([x['p5'] for x in full], 2)} | "
+               f"{fmt([x['sinr_db'] for x in full])} | {fmt([x['net_w'] for x in full])} |")
+    for f in ("0.0", "0.5", "0.8", "1.0"):
+        q = [e["thr_sentinel1"][f] for e in evs]
+        ch = [a["sum"] / b["sum"] - 1 for a, b in zip(q, full)]
+        out.append(f"| {float(f):.0%} (JPS{' only' if f == '0.0' else ' + sentinels'}) | "
+                   f"{fmt([x['n_awake'] for x in q])} | {fmt([x['sum'] for x in q])} | {pct(ch)} | "
+                   f"{fmt([x['mean'] for x in q], 2)} | {fmt([x['p5'] for x in q], 2)} | "
+                   f"{fmt([x['sinr_db'] for x in q])} | {fmt([x['net_w'] for x in q])} |")
+    return "\n".join(out) + "\n"
+
+
+def table_thr_move(evs):
+    """Q4: throughput during the move for every schedule and power rule."""
+    evs = [e for e in evs if e["sched"]["parallel"]["T"] > 0]
+    ref = [e["sched"]["parallel"]["thr"]["ref_sum"] for e in evs]
+    out = [f"Events with a move: {len(evs)}. Final layout at full power: {fmt(ref)} Gb/s.\n",
+           "| Schedule and power rule | Lowest sum throughput (Gb/s) | Mean sum throughput (Gb/s) | "
+           "Data delivered (1000 Gb) | Data lost vs final layout (1000 Gb) | Lost, share of reference (%) | "
+           "of which outage (1000 Gb) | 5th percentile of the user mean rate (Gb/s) | "
+           f"Users below {X.R_MIN_GBPS:g} Gb/s, time average (%) | Duration (s) |",
+           "|---|---|---|---|---|---|---|---|---|---|"]
+    for s, v, lab in MOVE_ROWS:
+        t = [e["sched"][s]["thr"][v] for e in evs]
+        T = [e["sched"][s]["T"] for e in evs]
+        share = [x["lost"] / (r * d) for x, r, d in zip(t, ref, T)]
+        out.append(f"| {lab} | {fmt([x['sum_min'] for x in t])} | {fmt([x['sum_mean'] for x in t])} | "
+                   f"{fmt([x['deliv'] / 1000 for x in t])} | {fmt([x['lost'] / 1000 for x in t])} | "
+                   f"{pct(share)} | {fmt([x['lost_out'] / 1000 for x in t])} | "
+                   f"{fmt([x['user_p5'] for x in t], 2)} | {pct([x['below_mean'] for x in t])} | "
+                   f"{fmt(T)} |")
+    g = lambda s, v, k: [e["sched"][s]["thr"][v][k] for e in evs]
+    out += ["", "Wilcoxon vs the parallel move: "
+            f"proposed with JPS {X.MARGIN_DB:g} dB, data lost p {wil(g(PROP, 'act', 'lost'), g('parallel', 'act', 'lost'))}; "
+            f"proposed with rate-aware JPS, data lost p {wil(g(PROP, 'ra', 'lost'), g('parallel', 'act', 'lost'))}, "
+            f"lowest sum throughput p {wil(g(PROP, 'ra', 'sum_min'), g('parallel', 'act', 'sum_min'))}, "
+            f"5th percentile of the user mean rate p {wil(g(PROP, 'ra', 'user_p5'), g('parallel', 'act', 'user_p5'))}; "
+            f"proposed with rate-preserving JPS, data lost p {wil(g(PROP, 'rp', 'lost'), g('parallel', 'act', 'lost'))}, "
+            f"lowest sum throughput p {wil(g(PROP, 'rp', 'sum_min'), g('parallel', 'act', 'sum_min'))}.", "",
+            "Compare the schedules on the data lost, not on the data delivered: a longer move "
+            "delivers more data only because it lasts longer. A row with JPS also ends below the "
+            "reference, because its final layout runs at reduced power."]
+    return "\n".join(out) + "\n"
+
+
+def table_thr_handover(evs):
+    """Q5: data lost to handover interruption next to data lost to outage."""
+    evs = [e for e in evs if e["sched"]["parallel"]["T"] > 0]
+    arms = (("parallel", "act", "Parallel"), (PROP, "ra", "Proposed"))
+    out = ["| Handover interruption | " + " | ".join(
+        f"{a}: lost to handover (Gb) | {a}: share of the outage loss (%) | {a}: share of the data delivered (%)"
+        for _, _, a in arms) + " |", "|---|---|---|---|---|---|---|"]
+    for th in X.T_HO_SWEEP_S:
+        row = f"| {1000 * th:g} ms |"
+        for s, v, _ in arms:
+            t = [e["sched"][s]["thr"][v] for e in evs]
+            row += (f" {fmt([th * x['ho_rate'] for x in t], 2)} | "
+                    f"{fmt([100 * th * x['ho_rate'] / x['lost_out'] for x in t if x['lost_out'] > 0], 3)} | "
+                    f"{fmt([100 * th * x['ho_rate'] / x['deliv'] for x in t], 4)} |")
+        out.append(row)
+    t = {a: [e["sched"][s]["thr"][v] for e in evs] for s, v, a in arms}
+    out += ["", "Data lost to outage: parallel "
+            f"{fmt([x['lost_out'] for x in t['Parallel']], 0)} Gb, proposed "
+            f"{fmt([x['lost_out'] for x in t['Proposed']], 0)} Gb per move."]
+    return "\n".join(out) + "\n"
+
+
+def table_thr_levels():
+    """Q6: throughput per user against the crowd size."""
+    out = ["| Crowd level | Users | Users served (%) | Sum throughput, full / rate-aware (Gb/s) | "
+           "Mean per user, full / rate-aware (Gb/s) | 5th percentile, full / rate-aware (Gb/s) | "
+           "Mean link rate (Gb/s) | Users per busy AP | Mean airtime share (%) | "
+           f"Mean per user with {X.N_USERS} users at every level (Gb/s) | Network power saved, rate-aware (%) |",
+           "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for lv in ("Low", "Medium", "High", "Ultra-dense"):
+        evs = [e for e in density if e["level"] == lv]
+        f, r = [e["thr1"]["full"] for e in evs], [e["thr1"][RA] for e in evs]
+        per_ap = [e["n_users"] * x["served"] / x["busy_aps"] for e, x in zip(evs, f)]
+        out.append(f"| {lv} | {evs[0]['n_users']:.1f} | {pct([x['served'] for x in f])} | "
+                   f"{fmt([x['sum'] for x in f])} / {fmt([x['sum'] for x in r])} | "
+                   f"{fmt([x['mean'] for x in f], 2)} / {fmt([x['mean'] for x in r], 2)} | "
+                   f"{fmt([x['p5'] for x in f], 2)} / {fmt([x['p5'] for x in r], 2)} | "
+                   f"{fmt([x['link'] for x in f])} | {fmt(per_ap, 2)} | {pct([x['share'] for x in f])} | "
+                   f"{fmt([e['thr1_fixn']['full']['mean'] for e in evs], 2)} | "
+                   f"{pct([1 - a['net_w'] / b['net_w'] for a, b in zip(r, f)])} |")
+    return "\n".join(out) + "\n"
+
+
+def table_thr_assoc(evs):
+    """Q7: association for throughput."""
+    out = ["| Rate threshold | Crowd weight with two or more usable APs (%) | Users with a link (%) | "
+           + " | ".join(f"Users that get {R:g} Gb/s: strongest AP / PACE / upper bound (%)"
+                        for R in X.R_MIN_SWEEP_GBPS)
+           + " | Users moved by the proportional-fair re-association (%) | "
+           "Gain in geometric-mean user rate (%) | Gain in 5th-percentile user rate (%) |",
+           "|---|---|---|" + "---|" * len(X.R_MIN_SWEEP_GBPS) + "---|---|---|"]
+    for th in X.ASSOC_TH_DB:
+        q = [e["assoc1"][f"{th:g}"] for e in evs]
+        row = (f"| {th:g} dB{' (model of the paper)' if th == X.SINR_TH_DB else ' (assumed, outside the model)'} | "
+               f"{pct([x['multi'] for x in q], 2)} | {pct([x['served'] for x in q])} |")
+        for R in X.R_MIN_SWEEP_GBPS:
+            k = f"{R:g}"
+            row += (f" {100 * np.mean([x['sat'][k]['strongest'] for x in q]):.1f} / "
+                    f"{100 * np.mean([x['sat'][k]['pace'] for x in q]):.1f} / "
+                    f"{100 * np.mean([x['sat'][k]['ub'] for x in q]):.1f} |")
+        gm = [x["pf"]["gm1"] / x["pf"]["gm0"] - 1 for x in q if x["pf"]["gm0"] > 0]
+        p5 = [x["pf"]["p5_1"] / x["pf"]["p5_0"] - 1 for x in q if x["pf"]["p5_0"] > 0]
+        row += f" {pct([x['pf']['moved'] for x in q], 2)} | {pct(gm, 2)} | {pct(p5, 2)} |"
+        out.append(row)
+    return "\n".join(out) + "\n"
+
+
+def table_thr_sweep(evs):
+    """Q8: one parameter at a time on the layouts after the move."""
+    out = ["| Swept parameter | Value | Full power: sum (Gb/s) | Full power: mean per user (Gb/s) | "
+           f"Full power: users below {X.R_MIN_GBPS:g} Gb/s (%) | "
+           f"JPS {X.MARGIN_DB:g} dB: throughput change / power saved (%) | "
+           "Rate-preserving JPS: throughput change / power saved (%) | "
+           "Rate-aware JPS: throughput change / power saved (%) |", "|---|---|---|---|---|---|---|---|"]
+    both = lambda q, v: (f"{pct(rel(q, v, 'sum'))} / "
+                         f"{pct([1 - x[v]['net_w'] / x['full']['net_w'] for x in q])}")
+    for key, lab, unit in (("n_users", "Users", ""), ("se_max", "SE cap", " b/s/Hz"), ("bw", "Bandwidth", " GHz")):
+        for val in evs[0]["thr_sweep1"][key]:
+            q = [e["thr_sweep1"][key][val] for e in evs]
+            shown = f"{float(val) / X.N_USERS:g} x" if key == "n_users" else f"{val}{unit}"
+            out.append(f"| {lab} | {shown} | {fmt([x['full']['sum'] for x in q])} | "
+                       f"{fmt([x['full']['mean'] for x in q], 2)} | "
+                       f"{pct([x['full']['below'][RMAIN] for x in q])} | {both(q, MV)} | "
+                       f"{both(q, 'rp')} | {both(q, RA)} |")
+    out += ["", "| Rate target R_MIN (Gb/s) | Users below R_MIN: full power (%) | "
+            f"JPS {X.MARGIN_DB:g} dB (%) | Rate-preserving JPS (%) | Rate-aware JPS with this floor (%) | "
+            "Rate-aware JPS: throughput change / power saved (%) | "
+            "Users that can get R_MIN at once (rate demand, full power) (%) |", "|---|---|---|---|---|---|---|"]
+    for R in X.R_MIN_SWEEP_GBPS:
+        k = f"{R:g}"
+        q = [e["thr_sweep1"]["r_min"][k] for e in evs]
+        f = [e["thr1"]["full"] for e in evs]
+        out.append(f"| {R:g} | {pct([x['below'][k] for x in f])} | "
+                   f"{pct([e['thr1'][MV]['below'][k] for e in evs])} | "
+                   f"{pct([e['thr1']['rp']['below'][k] for e in evs])} | {pct([x['below'][k] for x in q])} | "
+                   f"{pct([a['sum'] / b['sum'] - 1 for a, b in zip(q, f)])} / "
+                   f"{pct([1 - a['net_w'] / b['net_w'] for a, b in zip(q, f)])} | "
+                   f"{pct([x['sat'][k] for x in f])} |")
+    return "\n".join(out) + "\n"
+
+
+def table_thr_split_rule(rows):
+    """Airtime split rules on the layouts after the move (equal airtime is the main metric)."""
+    out = ["| Power rule | Equal airtime: sum / 5th percentile (Gb/s) | Equal rate (max-min per AP): "
+           "sum / 5th percentile (Gb/s) | "
+           + " | ".join(f"Rate demand: users that can get {R:g} Gb/s (%)" for R in X.R_MIN_SWEEP_GBPS)
+           + " |", "|---|---|---|" + "---|" * len(X.R_MIN_SWEEP_GBPS)]
+    for v in ("full", MV, "rp", RA):
+        out.append(f"| {VLAB[v]} | {fmt([x[v]['sum'] for x in rows])} / {fmt([x[v]['p5'] for x in rows], 2)} | "
+                   f"{fmt([x[v]['sum_er'] for x in rows])} / {fmt([x[v]['p5_er'] for x in rows], 2)} | "
+                   + " | ".join(pct([x[v]["sat"][f"{R:g}"] for x in rows]) for R in X.R_MIN_SWEEP_GBPS)
+                   + " |")
+    return "\n".join(out) + "\n"
+
+
+def table_thr_system(evs, label):
+    """Energy and data of the whole system over the crowd dwell time."""
+    out = [f"| Arm ({label}) | Energy (kJ) | Energy saved (%) | Data delivered (1000 Gb) | "
+           "Data change (%) | Energy per bit (nJ/bit) | Energy per bit change (%) |",
+           "|---|---|---|---|---|---|---|"]
+    base = [thr_energy(e, *SYSTEM[0][1:]) for e in evs]
+    for lab, s, v, f in SYSTEM:
+        q = [thr_energy(e, s, v, f) for e in evs]
+        out.append(f"| {lab} | {fmt([a / 1000 for a, _ in q])} | "
+                   f"{pct([1 - a / b for (a, _), (b, _) in zip(q, base)])} | "
+                   f"{fmt([d / 1000 for _, d in q])} | "
+                   f"{pct([d / d0 - 1 for (_, d), (_, d0) in zip(q, base)])} | "
+                   f"{fmt([a / d for a, d in q], 3)} | "
+                   f"{pct([(a / d) / (b / d0) - 1 for (a, d), (b, d0) in zip(q, base)])} |")
+    return "\n".join(out) + "\n"
+
+
+
+def _mv(evs=None):
+    return [e for e in (MOVING if evs is None else evs) if e["sched"]["parallel"]["T"] > 0]
+
+
+def thr_numbers():
+    """Headline numbers of the throughput study (all events pooled)."""
+    mv = _mv()
+    sav = lambda v: 100 * np.mean([1 - x[v]["net_w"] / x["full"]["net_w"] for x in AFTER])
+    ch = lambda v, k="sum": 100 * np.mean(rel(AFTER, v, k))
+    g = lambda s, v, k: np.array([e["sched"][s]["thr"][v][k] for e in mv])
+    par = g("parallel", "act", "lost")
+    sysm = {lab: [thr_energy(e, s, v, f) for e in ALL] for lab, s, v, f in SYSTEM}
+    base = sysm[SYSTEM[0][0]]
+    epb = lambda lab: 100 * np.mean([(a / d) / (b / d0) - 1 for (a, d), (b, d0) in zip(sysm[lab], base)])
+    esv = lambda lab: 100 * np.mean([1 - a / b for (a, _), (b, _) in zip(sysm[lab], base)])
+    dch = lambda lab: 100 * np.mean([d / d0 - 1 for (_, d), (_, d0) in zip(sysm[lab], base)])
+    return {"sav": sav, "ch": ch, "g": g, "mv": mv,
+            "lost": lambda s, v: 100 * (np.mean(g(s, v, "lost")) / np.mean(par) - 1),
+            "epb": epb, "esv": esv, "dch": dch,
+            "multi": 100 * max(e["assoc1"][f"{X.SINR_TH_DB:g}"]["multi"] for e in ALL)}
+
+
+def thr_summary():
+    n = thr_numbers()
+    sav, ch, g, lost = n["sav"], n["ch"], n["g"], n["lost"]
+    jl, rp_l, ra_l, ta_l = SYSTEM[2][0], SYSTEM[3][0], SYSTEM[4][0], SYSTEM[5][0]
+    return "\n".join([
+        f"1. **Weakens the JPS claim.** JPS with the {X.MARGIN_DB:g} dB margin keeps the coverage but "
+        f"cuts the sum throughput by {-ch(MV):.1f}% for {sav(MV):.1f}% less network power "
+        f"({-ch('m0'):.1f}% for {sav('m0'):.1f}% at 0 dB). The loss is all power control on users with "
+        f"a high SINR: sleep alone changes the throughput by {ch('sleep'):+.1f}% and the 5th-percentile "
+        f"user rate changes by {ch(MV, 'p5'):+.1f}%.",
+        f"2. **Adds a better power rule.** Rate-preserving JPS (margin up to the SE-cap SINR, "
+        f"{CAP_M:.0f} dB) changes the throughput by {ch('rp'):+.1f}% and still saves {sav('rp'):.1f}% "
+        f"power. Rate-aware JPS (keep {100 * X.KEEP_SE:g}% of each cell's spectral efficiency and a "
+        f"{X.R_MIN_GBPS:g} Gb/s floor) loses {-ch(RA):.1f}% and saves {sav(RA):.1f}%, against "
+        f"{-ch(MV):.1f}% and {sav(MV):.1f}% for the {X.MARGIN_DB:g} dB margin.",
+        f"3. **Weakens the smart-transit claim, then repairs it.** Data lost during the move, "
+        f"against the parallel move: {lost(PROP, 'act'):+.1f}% for the proposed schedule with JPS "
+        f"{X.MARGIN_DB:g} dB (higher coverage, but less data), {lost(PROP, 'rp'):+.1f}% with "
+        f"rate-preserving JPS and {lost(PROP, 'ra'):+.1f}% with rate-aware JPS. With "
+        f"rate-preserving JPS the lowest sum throughput is {np.mean(g(PROP, 'rp', 'sum_min')):.0f} "
+        f"Gb/s against {np.mean(g('parallel', 'act', 'sum_min')):.0f} Gb/s, and the 5th percentile "
+        f"of the user mean rate is {np.mean(g(PROP, 'rp', 'user_p5')):.2f} against "
+        f"{np.mean(g('parallel', 'act', 'user_p5')):.2f} Gb/s.",
+        f"4. **Confirms two claims in bits.** A {1000 * X.T_HO_S:g} ms handover interruption costs "
+        f"{np.mean(X.T_HO_S * g('parallel', 'act', 'ho_rate')):.1f} Gb per move against "
+        f"{np.mean(g('parallel', 'act', 'lost_out')):.0f} Gb lost to outage. No cell has two usable "
+        f"APs (largest crowd weight with two: {n['multi']:.2f}%), so a load-aware association cannot "
+        "raise the throughput either.",
+        f"5. **Changes the energy claim.** Over the crowd dwell time the coverage-study system "
+        f"saves {n['esv'](jl):.1f}% energy but delivers {n['dch'](jl):+.1f}% data "
+        f"({n['epb'](jl):+.1f}% energy per bit). The throughput-aware system (rate-preserving JPS "
+        f"during the move, rate-aware JPS after) saves {n['esv'](ta_l):.1f}% for {n['dch'](ta_l):+.1f}% "
+        f"data ({n['epb'](ta_l):+.1f}% energy per bit). Rate-preserving JPS everywhere saves "
+        f"{n['esv'](rp_l):.1f}% for {n['dch'](rp_l):+.1f}% data.",
+    ])
+
+
+def _reading_sentinel():
+    full = [e["thr1"]["full"]["sum"] for e in ALL]
+    ch = lambda f: 100 * np.mean([e["thr_sentinel1"][f]["sum"] / b - 1 for e, b in zip(ALL, full)])
+    pw = lambda f: np.mean([e["thr_sentinel1"][f]["net_w"] for e in ALL])
+    return (f"Reading: sentinels help throughput as well as floor coverage. The loss against full "
+            f"power falls from {-ch('0.0'):.1f}% to {-ch('0.5'):.1f}% at 50% floor kept, for "
+            f"{pw('0.5') - pw('0.0'):.1f} W more network power. Hardly any extra AP wakes up; the gain "
+            "comes from the awake APs, which must now also hold their empty cells at 5 dB and so "
+            "stay at higher power. Above 50% nothing more changes.\n")
+
+
+def _reading_levels():
+    by = lambda lv, k: np.mean([e[k]["full"]["mean"] for e in density if e["level"] == lv])
+    p5 = lambda lv: np.mean([e["thr1"]["full"]["p5"] for e in density if e["level"] == lv])
+    return (f"Reading: the link rate hardly changes with the crowd (about 42 Gb/s at every level), "
+            f"so blockage does not limit the rate of served users. The mean rate per user falls "
+            f"from {by('Low', 'thr1'):.1f} to {by('Ultra-dense', 'thr1'):.1f} Gb/s because more users "
+            f"share each AP (airtime). The 5th percentile drops to {p5('Ultra-dense'):.1f} Gb/s in the "
+            f"ultra-dense crowd, where the busiest APs carry the most users. With {X.N_USERS} users at "
+            f"every level the trend reverses ({by('Low', 'thr1_fixn'):.1f} to "
+            f"{by('Ultra-dense', 'thr1_fixn'):.1f} Gb/s): a small crowd puts all users on a few APs, a "
+            "large crowd spreads them over more APs. So the gap between crowd levels is load, not "
+            "blockage. JPS saves more in small crowds because more APs can sleep.\n")
+
+
+def _reading_sweep():
+    return ("Reading: the ranking of the three power rules is the same for every value. A higher SE "
+            "cap or a wider band makes the uniform margin cost more, because more users sit far "
+            "above the threshold and lose rate when their SINR is pushed down. Rate-preserving JPS "
+            "loses nothing for any value. More users per AP make the rate floor bind more often, so "
+            "the rate-aware JPS saves less power and loses less throughput.\n")
+
+
+def thr_section():
+    """Section 6 of RESULTS.md."""
+    n = thr_numbers()
+    sav, ch = n["sav"], n["ch"]
+    q4 = TIER_THR[4]
+    md = ["## 6. Throughput", "",
+          "Everything above measures coverage. This section measures data rate on the same "
+          "layouts, crowds and moves (same seeds, common random numbers). The coverage numbers "
+          "are unchanged (`tests/test_ext.py::test_coverage_results_unchanged`).", "",
+          "### 6.1 Rate model", "",
+          f"- Link rate of a cell: `B * min(log2(1 + SINR), SE_MAX)` if SINR >= {X.SINR_TH_DB:g} dB, "
+          f"else 0, with B = {X.BW_HZ / 1e9:g} GHz and SE_MAX = {X.SE_MAX:g} b/s/Hz "
+          "(the model of `teramove_h`). The SINR is the one of `power.serve`.",
+          f"- Users: {X.N_USERS} users in the default crowd (ASSUMED), spread over the crowd cells in "
+          "proportion to the density weight. The density experiment scales the user count with "
+          "the number of clusters.",
+          "- Sharing: every AP gives its users equal airtime, so a user gets its link rate divided "
+          "by the number of users of its AP (main metric). Proportional-fair scheduling gives the "
+          "same split here, because the links are static and the buffers are full. The equal-rate "
+          "split and the rate-demand model of `teramove_h` are reported as checks.",
+          f"- Rate target R_MIN = {X.R_MIN_GBPS:g} Gb/s per user (ASSUMED, swept).",
+          "- All users of the crowd count: a user with no link has rate 0. So the 5th percentile "
+          "over all users is 0 whenever coverage is below 95%; the table also gives it over "
+          "served users only.", "",
+          "### 6.2 Q1: what JPS costs in throughput (every tier layout)", "",
+          "Tiers experiment, 30 crowds.", "", table_thr_jps(),
+          "Where the loss comes from (change of the sum throughput against full power):", "",
+          table_thr_split(),
+          f"Reading: sleep never costs throughput, because a sleeping AP serves no user and only "
+          "stops interfering. The loss comes from the power cut. It is smaller than the SINR drop "
+          "suggests, because users above the SE cap lose nothing until their SINR falls below "
+          f"{10 * np.log10(TH.cap_sinr()):.0f} dB: without the cap the {X.MARGIN_DB:g} dB loss at Tier 4 "
+          f"would be {-100 * np.mean(rel(q4, MV, 'sum_nocap')):.1f}% instead of "
+          f"{-100 * np.mean(rel(q4, MV, 'sum')):.1f}%.", "",
+          "![user throughput CDF](figures/fig_thr_cdf.png)", "",
+          "Sharing rules on the layouts after the move (all events). The ranking of the power "
+          "rules is the same under every rule:", "", table_thr_split_rule(AFTER),
+          "### 6.3 Q2: throughput-aware JPS and the energy-throughput front", "",
+          "JPS only changes the SINR target of each covered crowd cell. Four families:", "",
+          "- **SINR margin** (coverage study): target = threshold + margin, the same for every cell. "
+          f"At {CAP_M:.0f} dB the target is the SE-cap SINR, so no user loses rate "
+          "(rate-preserving JPS).",
+          "- **Keep a share of spectral efficiency**: target = the SINR that keeps the share rho of "
+          "the cell's full-power spectral efficiency.",
+          "- **Rate floor**: `gamma_c = max(gamma, 2^(R_c / B) - 1)` with `R_c = R * N_a`, the link "
+          "rate the cell needs so that its users get R under equal airtime.",
+          "- **Rate-aware** (proposed): the larger of the last two.", "",
+          "![energy-throughput front](figures/fig_thr_pareto.png)", "",
+          table_thr_pareto(AFTER, f"all {len(AFTER)} layouts after a move"),
+          table_thr_pareto(q4, "tiers experiment, Tier 4, 30 crowds"),
+          "Reading: a uniform margin leaves the APs that have one weak cell at full power and "
+          "cuts the others deeply. The power saved per dB shrinks as the cut gets deeper, but the "
+          "rate lost per dB stays the same, so many shallow cuts beat a few deep ones. The share "
+          "rule does that. The rate floor then protects the users near R_MIN.", "",
+          "### 6.4 Q3: sentinel APs", "",
+          f"All events, layout after the move, JPS with the {X.MARGIN_DB:g} dB margin.", "",
+          table_thr_sentinel(ALL),
+          _reading_sentinel(),
+          "### 6.5 Q4: throughput during the move", "",
+          "Reference: the final layout at full power from t = 0. Data lost = reference minus "
+          "delivered, over the duration of the move. The outage part is the data of users that "
+          "have no link at that time but are covered in the reference. The 5th percentile is "
+          "taken over the mean rate of each user during the move.", "",
+          "![throughput during the move](figures/fig_thr_trace.png)", ""]
+    for name, evs in EV.items():
+        md += [f"#### {name}", "", table_thr_move(evs)]
+    md += ["### 6.6 Q5: handover interruption in bits", "",
+           "A user that hands over loses t_HO of its rate at that time point.", "",
+           "![data lost per cause](figures/fig_thr_lost.png)", "", table_thr_handover(MOVING),
+           "### 6.7 Q6: crowd size", "",
+           "Density experiment, layout after the move. The last-but-one column removes the load "
+           f"effect by giving every level the same {X.N_USERS} users, so what is left is blockage "
+           "and layout.", "",
+           "![throughput vs crowd level](figures/fig_thr_levels.png)", "", table_thr_levels(),
+           _reading_levels(),
+           "### 6.8 Q7: association for throughput", "",
+           "The strongest-AP proof is about coverage. For throughput the same lemma decides: a "
+           "cell can use an AP only if its SINR reaches the rate threshold, and with a threshold "
+           "of at least 0 dB at most one AP can. The table checks this with users drawn from the "
+           "crowd, the PACE solver of `teramove_h` (airtime budgets) and a proportional-fair "
+           "re-association (equal airtime). The rows below 5 dB are outside the model.", "",
+           table_thr_assoc(ALL),
+           "### 6.9 Q8: sensitivity", "",
+           "All events, layout after the move, one parameter changed at a time. The layout is not "
+           "re-optimised for the new value. For the bandwidth the noise scales with B.", "",
+           table_thr_sweep(ALL),
+           _reading_sweep(),
+           "### 6.10 Energy and data together", "",
+           "Whole system over the crowd dwell time (move, then the layout after the move). "
+           "Energy per bit = energy / data delivered.", ""]
+    for name, evs in EV.items():
+        md += [table_thr_system(evs, name), ""]
+    return md
+
+
 def summary():
     P = lambda s, k: np.mean([e["sched"][s][k] for e in MOVING])
     dip = lambda s: np.mean([100 * max(0, e["sched"][s]["cov_before"] - e["sched"][s]["cov_min"])
@@ -595,6 +1275,9 @@ def write_results():
           f"per AP, sleep power {X.P_SLEEP_W:g} W, actuator {X.P_ACT_W:g} W, crowd dwell time "
           f"{X.T_DWELL_S:g} s, handover interruption {1000 * X.T_HO_S:g} ms, AP speed {X.SPEED} m/s. "
           "The power, actuator and dwell values are assumptions; see the sweeps.", "",
+          "## Throughput in five lines", "",
+          "What the throughput study (Section 6) adds to the claims below and what it weakens. "
+          f"All {len(ALL)} events pooled.", "", thr_summary(), "",
           "## Summary", "", summary(), "",
           "## Key figures", "",
           "**Figure 0. The crowd and the APs** (tiers experiment, crowd 0): human-density map with "
@@ -649,6 +1332,7 @@ def write_results():
         md += [table_energy(evs, name), ""]
     md += ["### Sensitivity (tiers experiment, one parameter changed at a time)", "",
            table_energy_sweep([r["event"] for r in tiers])]
+    md += thr_section()
     (HERE / "RESULTS.md").write_text("\n".join(md))
 
 
@@ -662,5 +1346,10 @@ if __name__ == "__main__":
     fig_schedules()
     fig_power_tiers()
     fig_energy()
+    fig_thr_pareto()
+    fig_thr_trace()
+    fig_thr_cdf()
+    fig_thr_lost()
+    fig_thr_levels()
     write_results()
     print("written", HERE / "RESULTS.md")

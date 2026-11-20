@@ -72,12 +72,16 @@ def coverage(G, p, w):
     return float(w[ok].sum() / w.sum()), ok
 
 
-def yates(G, assign, cells, target, active):
+def yates(G, assign, cells, target, active, hold=None):
     """Minimum power factors that give every cell in `cells` (served by assign[c]) an SINR of
     at least target[c].  Standard interference function iteration (Yates 1995) started at
     full power: the iterates decrease monotonically to the minimal feasible vector.
-    Returns None if the targets are infeasible within full power."""
+    Returns None if the targets are infeasible within full power.
+    hold (optional mask): APs kept at full power whatever their cells need (used only to
+    measure power control without sleep)."""
     p = active.astype(float)
+    if hold is not None:
+        p[hold] = 1.0
     if len(cells) == 0:
         return np.zeros_like(p)
     a = assign[cells]
@@ -89,6 +93,8 @@ def yates(G, assign, cells, target, active):
         q = np.zeros_like(p)
         np.maximum.at(q, a, need)
         q[~active] = 0.0
+        if hold is not None:
+            q[hold] = 1.0
         if np.any(q > 1.0 + 1e-9):
             return None
         if np.max(np.abs(q - p)) < X.YATES_TOL:
@@ -97,7 +103,7 @@ def yates(G, assign, cells, target, active):
     return np.minimum(p, 1.0)
 
 
-def jps(G, w, margin_db=X.MARGIN_DB, floor_keep=0.0):
+def jps(G, w, margin_db=X.MARGIN_DB, floor_keep=0.0, target=None, sleep=True):
     """Joint power control and sleep.
 
     1. At full power, find the crowd cells (w > 0) that are covered and their strongest AP.
@@ -110,6 +116,10 @@ def jps(G, w, margin_db=X.MARGIN_DB, floor_keep=0.0):
     floor_keep > 0 ("sentinel" APs): the covered empty cells of the awake APs are also kept
     (at SINR >= gamma), and idle APs are kept awake, those covering the most empty cells
     first, until the kept cells reach floor_keep times the full-power floor coverage.
+
+    target (optional, per cell, linear SINR) replaces gamma * margin: it is how the
+    throughput-aware variants of teramove_ext/throughput.py set their rate targets.
+    sleep=False keeps the idle APs awake at full power (to separate the two effects).
     """
     n = G.shape[0]
     full = np.ones(n)
@@ -121,8 +131,8 @@ def jps(G, w, margin_db=X.MARGIN_DB, floor_keep=0.0):
     # The target never exceeds the full-power SINR, so full power is always feasible.  The
     # floor GAMMA * (1 + 1e-4) (0.0004 dB) keeps cells strictly above the threshold: the
     # simulator adds 1e-12 mW to the denominator and would drop a cell exactly on it.
-    target = np.minimum(np.maximum(GAMMA * (1 + 1e-4),
-                                   np.minimum(GAMMA * 10 ** (margin_db / 10), s0)), s0)
+    want = GAMMA * 10 ** (margin_db / 10) if target is None else target
+    target = np.minimum(np.maximum(GAMMA * (1 + 1e-4), np.minimum(want, s0)), s0)
     keep = crowd & ok0
     if floor_keep > 0:
         empty = ~crowd & ok0
@@ -136,7 +146,11 @@ def jps(G, w, margin_db=X.MARGIN_DB, floor_keep=0.0):
             active[a] = True
             keep = keep | (empty & (a0 == a))
     served = np.flatnonzero(keep)
-    p = yates(G, a0, served, target, active)
+    hold = None
+    if not sleep:                                   # idle APs stay on at full power
+        hold = ~active
+        active = np.ones(n, bool)
+    p = yates(G, a0, served, target, active, hold)
     if p is None:                                   # cannot happen: full power is feasible
         p = active.astype(float)
     cov0, _ = coverage(G, full, w)

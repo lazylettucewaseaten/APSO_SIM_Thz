@@ -18,6 +18,7 @@ Contents:
 11. Experiments, metrics and limits
 12. Code map and how to run
 13. Glossary
+14. Throughput: rate model and rate-aware JPS
 
 ---
 
@@ -516,6 +517,8 @@ teramove_ext/
   transition.py    Blocks D, E: transition simulator (plain and smart), handover
                    counting, schedules (parallel, sequential, waves, ESS)
   energy.py        Block F: energy of one event from stored quantities
+  throughput.py    Sec. 14: rate model, throughput metrics, rate-aware JPS targets,
+                   rate callback for the move, association check
   run.py           experiments (tiers, temporal, density) -> results/*.json
   make_assets.py   figures/ and RESULTS.md (statistics, energy sweeps, tables)
   tests/test_ext.py
@@ -539,8 +542,9 @@ run.py
      |-- instant_handovers(...)                              (Block F)
      |-- transition.waves(...)
      |-- transition.earliest_safe(..., smart=True)          (Block E)
-     |-- transition.simulate(L0, L1, crowd, start, smart)   (Block D)
-     |        for each of the 5 arms
+     |-- transition.simulate(L0, L1, crowd, start, smart,   (Block D)
+     |        rate=throughput.MoveRates(...))  for each of the 5 arms
+     |-- throughput.snapshot / sentinel / sweeps / assoc_check   (Sec. 14)
      v
   results/<exp>.json
      v
@@ -566,6 +570,12 @@ make_assets.py
 | `simulate(...)` | transition.py | runs a move and returns all metrics and the trace |
 | `parallel`, `sequential`, `waves`, `earliest_safe` | transition.py | the four schedules |
 | `event_energy(...)` | energy.py | energy of one event |
+| `state(G, p, w)` | throughput.py | link rate, users and user rate of every cell |
+| `metrics(state)` | throughput.py | sum, mean, 5th percentile, fairness, users below R_MIN |
+| `keep_target`, `rate_target`, `ra_target` | throughput.py | SINR targets of the rate-aware JPS |
+| `snapshot(G, w)` | throughput.py | metrics and power of every power rule on one layout |
+| `MoveRates` | throughput.py | throughput at every time point of a move (callback of `simulate`) |
+| `assoc_check(G, w)` | throughput.py | tests whether another association could raise the rate |
 
 ### 12.4 Tests (`tests/test_ext.py`)
 
@@ -577,7 +587,13 @@ make_assets.py
 - the transition starts at L0 and ends at L1;
 - schedule order is correct;
 - smart transit has the same end point, less energy and at most one switch per AP;
-- ESS keeps the floor.
+- ESS keeps the floor;
+- the stored coverage, handover, outage and energy numbers did not change when the
+  throughput study was added;
+- the rate callback does not change any output of `simulate`;
+- throughput is zero for uncovered cells, never above B x SE_MAX per AP, and at full power
+  equals the rate of the simulator's SINR map;
+- rate-preserving JPS never lowers a link rate, rate-aware JPS keeps the chosen share.
 
 ### 12.5 Run
 
@@ -607,3 +623,113 @@ PYTHONPATH=. .venv/bin/python -m teramove_ext.make_assets
 | t_HO | interruption of one handover (beam re-training) |
 | sentinel AP | an AP kept awake to cover empty floor |
 | arm | one method compared in the experiments |
+| link rate | rate of a cell if its AP served only that cell |
+| SE cap | highest spectral efficiency the modulation can use (6 b/s/Hz) |
+| R_MIN | rate target per user (5 Gb/s main, assumed) |
+| rate-preserving JPS | JPS with the margin up to the SE-cap SINR: no user loses rate |
+| rate-aware JPS | JPS that keeps a share of each cell's spectral efficiency and a rate floor |
+
+---
+
+## 14. Throughput: rate model and rate-aware JPS
+
+Sections 5 to 10 only ask "is the user covered?" (SINR at least 5 dB). This section asks
+"how much data does the user get?". It adds one module, `throughput.py`. Nothing in the
+coverage study changes.
+
+### 14.1 Why coverage is not enough
+
+- JPS lowers each AP until its hardest user sits just above the threshold. Coverage stays
+  the same, but the other users of that AP lose SINR, and a lower SINR means a lower rate.
+- Sleep removes interference, which raises the SINR of some users.
+- During a move, two schedules with the same coverage can deliver different amounts of data.
+- A handover costs data, not only time.
+
+### 14.2 Rate model
+
+All of it sits on top of `power.serve`, so the physics is not computed again.
+
+1. **Link rate of a cell.** `c = B * min(log2(1 + SINR), SE_MAX)` if SINR is at least 5 dB,
+   else 0. B = 10 GHz and SE_MAX = 6 b/s/Hz, the values of `teramove_h`.
+   - The noise of the simulator (-64 dBm) already assumes 10 GHz. When B is swept, the
+     noise is scaled with it.
+   - The SE cap means that any SINR above 18 dB is wasted: the rate cannot go higher.
+2. **Users.** N_USERS users (50, assumed) are spread over the crowd cells in proportion to
+   the density weight. These are expected users, so a cell can hold 0.3 of a user.
+3. **Sharing.** Each AP gives its users equal airtime. A user in cell c served by AP a gets
+   `c / max(N_a, 1)`, where N_a is the number of users of that AP.
+   - `max(N_a, 1)`: an AP with less than one expected user is idle part of the time, so a
+     user never gets more than its link rate.
+   - Proportional-fair scheduling gives the same split here, because the links do not
+     change in time and every user always has data.
+4. **Two checks.** The equal-rate split (every user of an AP gets the same rate) and the
+   rate-demand model of `teramove_h` (a user needs airtime R_MIN / c, an AP has airtime 1).
+
+### 14.3 Metrics
+
+Per layout: sum throughput, mean per user, 5th-percentile user rate (cell-edge users),
+Jain fairness, share of users below R_MIN, mean SINR and mean spectral efficiency of the
+served users, and the share of users at the SE cap. A user with no link counts with rate 0.
+
+Per move, at every time point of `transition.simulate`:
+- sum throughput (lowest value and time average);
+- **data delivered**, the integral of the sum throughput over the move;
+- **data lost**, measured against a reference that sits at the final layout at full power
+  from t = 0;
+- the part of the loss that comes from users with no link (outage);
+- the data lost to handovers: a user that changes AP loses t_HO of its rate;
+- the 5th percentile of the mean rate each user gets during the move.
+
+### 14.4 Rate-aware JPS
+
+JPS (Block B) needs one number per covered cell: its SINR target. The coverage study uses
+the same target for every cell, `threshold + margin`. The throughput study keeps the whole
+algorithm (sleep, Yates) and only changes the target.
+
+| Rule | Target of cell c | What it protects |
+|---|---|---|
+| SINR margin | threshold + margin | coverage |
+| Rate-preserving | the SE-cap SINR (margin of 13 dB) | every user's full-power rate |
+| Keep a share rho | SINR that gives rho times the cell's full-power spectral efficiency | a fixed share of every user's rate |
+| Rate floor R | `max(gamma, 2^(R_c / B) - 1)` with `R_c = R * N_a` | users near the rate target |
+| **Rate-aware (proposed)** | the larger of the last two | both |
+
+In every rule the target is capped by the full-power SINR, so full power always meets it
+and Yates always converges, exactly as in Block B.
+
+Why the share rule beats the margin:
+- With a margin, an AP that has one weak cell cannot go down at all, and an AP with only
+  strong cells goes down a lot.
+- The power saved per dB gets smaller as the cut gets deeper (the first 3 dB save half
+  of the power, the next 3 dB a quarter).
+- The rate lost per dB is about the same at any depth.
+- So many shallow cuts save more power per lost bit than a few deep cuts. The share rule
+  makes shallow cuts on all APs.
+
+In the paper (`TeraHertz-short/extension_paper/`) the proposed system is called SafeMove. It uses the rate-aware rule with rho = 100% while the APs move (this is the same as the rate-preserving rule) and rho = 90% after the move, because the move is short and its users already lose service. With rho = 90% during the move it would lose almost as much data as the parallel move.
+
+The rate floor is the same idea as `teramove_h/power.py`: the target is the SINR the user
+needs for its rate, not a fixed margin.
+
+### 14.5 Throughput during the move
+
+`simulate` takes an optional rate callback (`MoveRates`). At every time point it gets the
+gains and the powers of the arm and computes the rates. For a smart transit it also
+computes the rates of the same beams under three other power rules: full power,
+rate-preserving JPS and rate-aware JPS. This separates two effects:
+- the schedule and the beam choice (which users have a link);
+- the power rule (how fast each link is).
+
+### 14.6 Association for throughput
+
+The proof of Block A is about coverage. The same lemma covers throughput: a user can only
+use an AP whose SINR reaches the rate threshold, and when that threshold is 0 dB or more,
+at most one AP can reach it. So there is nothing to choose. `assoc_check` verifies this on
+every layout with users drawn from the crowd, the PACE solver of `teramove_h` and a
+proportional-fair re-association. It repeats the test with lower thresholds (0 dB and
+-5 dB), which are outside the model, to show what the result depends on.
+
+### 14.7 Assumed values
+
+N_USERS, R_MIN and the traffic model (full buffer, users in proportion to the density) have
+no THz source. They are marked ASSUMED in `config.py` and swept in `RESULTS.md`.
