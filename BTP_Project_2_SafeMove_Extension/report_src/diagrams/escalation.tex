@@ -1,0 +1,27 @@
+% TeraMove-H escalation ladder: cheap electronic steps first.
+\begin{tikzpicture}[node distance=5mm and 9mm]
+\node[term] (in) {New crowd snapshot};
+\node[bx, below=of in, text width=62mm] (t0) {\textbf{T0} Re-associate users over THz + Wi-Fi (PACE), full power};
+\node[dec, right=of t0] (d0) {$S \ge \eta$?};
+\node[bx, below=of t0, text width=62mm] (t1) {\textbf{T1} Sleep idle THz APs, re-associate, minimum power (Yates)};
+\node[dec, right=of t1] (d1) {$S \ge \eta$?};
+\node[bx, below=of t1, text width=62mm] (t2) {\textbf{T2} Search beams only: azimuth and width (budget $U$)};
+\node[dec, right=of t2] (d2) {$S \ge \eta$?};
+\node[bxd, below=of t2, text width=62mm] (m) {\textbf{M} Search full AP state on per-room rails (budget $3U$), Hungarian matching per room};
+\node[bxg, below=of m, text width=62mm] (fin) {Sleep + minimum power on the final configuration};
+\node[term] (out) at (d2 |- fin) {Serve users};
+\draw[ar] (in) -- (t0);
+\draw[ar] (t0) -- (d0);
+\draw[ar] (t1) -- (d1);
+\draw[ar] (t2) -- (d2);
+\draw[ar] (d0.south) |- node[lbl, pos=0.2, right] {no} ($(t1.north)!0.5!(t0.south)$) -- (t1.north);
+\draw[ar] (d1.south) |- node[lbl, pos=0.2, right] {no} ($(t2.north)!0.5!(t1.south)$) -- (t2.north);
+\draw[ar] (d2.south) |- node[lbl, pos=0.2, right] {no} ($(m.north)!0.5!(t2.south)$) -- (m.north);
+\draw[ar] (m) -- (fin);
+\draw[ar] (fin) -- (out);
+\draw[ar] (d0.east) -- ++(7mm,0) node[lbl, above] {yes} |- (out.east);
+\draw (d1.east) -- ++(7mm,0);
+\draw (d2.east) -- ++(7mm,0);
+\node[lbl, left=2mm of t0, text width=14mm, align=right] {electronic,\\ms};
+\node[lbl, left=2mm of m, text width=14mm, align=right] {mechanical,\\tens of s};
+\end{tikzpicture}

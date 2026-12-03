@@ -1,0 +1,72 @@
+{
+ "lidar_pointcloud": {
+  "title": "File:Ouster OS1-64 lidar point cloud of intersection of Folsom and Dore St, San Francisco.png",
+  "author": "Daniel L. Lu",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ouster_OS1-64_lidar_point_cloud_of_intersection_of_Folsom_and_Dore_St,_San_Francisco.png",
+  "size": [
+   1920,
+   1080
+  ]
+ },
+ "lidar_sensor": {
+  "title": "File:Velodyne Lidar Alpha Prime Ultra Puck Puck Sensor Family.jpg",
+  "author": "APJarvis",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Velodyne_Lidar_Alpha_Prime_Ultra_Puck_Puck_Sensor_Family.jpg",
+  "size": [
+   1920,
+   1440
+  ]
+ },
+ "crowd_terminal": {
+  "title": "File:Crowd in Barbara Jordan Terminal Austin Texas 2022.jpg",
+  "author": "Larry D. Moore",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Crowd_in_Barbara_Jordan_Terminal_Austin_Texas_2022.jpg",
+  "size": [
+   1920,
+   1280
+  ]
+ },
+ "crowd_mall": {
+  "title": "File:Crowd inside nex shopping center.jpg",
+  "author": "ProjectManhattan",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Crowd_inside_nex_shopping_center.jpg",
+  "size": [
+   1920,
+   1080
+  ]
+ },
+ "access_point": {
+  "title": "File:Cisco Aironet 1131AG - Close.jpg",
+  "author": "Xosema",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Cisco_Aironet_1131AG_-_Close.jpg",
+  "size": [
+   1920,
+   1736
+  ]
+ },
+ "library_people": {
+  "title": "File:Sias Library - Students Studying 2017.jpg",
+  "author": "Gary Todd",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sias_Library_-_Students_Studying_2017.jpg",
+  "size": [
+   1920,
+   1280
+  ]
+ },
+ "pso_swarm": {
+  "title": "File:ParticleSwarmArrowsAnimation.gif",
+  "author": "Ephramac",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:ParticleSwarmArrowsAnimation.gif",
+  "size": [
+   560,
+   420
+  ]
+ }
+}

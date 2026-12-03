@@ -1,0 +1,123 @@
+\chapter{Implementation and Simulation Setup}
+\label{ch:setup}
+
+\section{Software structure}
+The project is written in Python. The numerically heavy parts (ray--wall intersection, received power and SINR maps) are compiled with Numba, and the Hungarian algorithm and statistics come from SciPy. Figure~\ref{fig:software} shows how the code is organised, and Table~\ref{tab:files} lists the main files.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{diagrams/d_software.pdf}
+\caption{Software structure of the project.}
+\label{fig:software}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Main code files.}
+\label{tab:files}
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\hrow \thead{File} & \thead{What it does} \\
+\midrule
+\texttt{chsr\_sim/config.py} & All model and optimizer parameters (floor size, frequency, powers, losses, candidate heights, angles and beamwidths, swarm size, fitness weights). \\
+\texttt{chsr\_sim/environment.py} & Floor plan with walls and materials; synthetic crowd generator; density map from hand-placed points. \\
+\texttt{chsr\_sim/physics.py} & Path loss, wall crossing, antenna gain, human blockage, received power, SINR and coverage maps (Numba-compiled). \\
+\texttt{chsr\_sim/optimizer.py} & Tier-constrained PSO (\texttt{apso\_optimize}), composite fitness, decoding of particles, Hungarian matching and total movement. \\
+\texttt{chsr\_sim/greedy\_seed.py} & Crowd-aware greedy layout used to seed the Tier-4 swarm. \\
+\texttt{chsr\_sim/baselines.py} & Flat (standard) PSO, genetic algorithm and nearest-neighbour matching used for comparison. \\
+\texttt{chsr\_sim/visualization.py} & Plots of the floor, density, AP placement and SINR maps. \\
+\texttt{teramove\_eval/run\_short.py} & Runs all experiments of the paper over 30 seeds in parallel and stores raw results as JSON. \\
+\texttt{teramove\_eval/make\_short\_assets.py} & Turns the raw results into the paper's figures, tables and numbers (means, confidence intervals, tests). \\
+\texttt{teramove\_eval/run.py} & Shared helpers (MILP layout, crowds, flat methods, parallel map) and the extended evaluation (convergence, weight sensitivity). \\
+\texttt{demo/api.py}, \texttt{demo/dashboard/} & FastAPI back end and React dashboard for interactive runs. \\
+\texttt{tests/test\_legacy\_fixes.py} & Unit tests of the simulator and optimizer. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Simulation parameters}
+Table~\ref{tab:params} lists the parameters. All of them are set in \texttt{chsr\_sim/config.py}.
+
+\begin{table}[h]
+\centering
+\caption{Simulation parameters.}
+\label{tab:params}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\hrow \thead{Parameter} & \thead{Value} \\
+\midrule
+Floor size & $32~\text{m} \times 20~\text{m} \times 3~\text{m}$, $1~\text{m} \times 1~\text{m}$ cells \\
+Carrier frequency $f$, bandwidth & 300~GHz, 10~GHz \\
+Transmit power $P_{\text{tx}}$, receive gain $G_{\text{rx}}$ & 20~dBm, 0~dBi \\
+Beamwidths $\theta$ & $30^\circ, 45^\circ, 60^\circ, 75^\circ, 90^\circ, 120^\circ$ \\
+Azimuth steps & $45^\circ$ (8 directions, compass bearing from north) \\
+AP heights $z_a$ & 2.0 to 3.0~m in 0.2~m steps \\
+User height $z_u$, human height $h_{\text{human}}$ & 1.0~m, 1.6~m \\
+SINR threshold, coverage target & 5~dB, 90\% \\
+Noise power $N_0$ & $-64$~dBm ($-174$~dBm/Hz, 10~GHz, 10~dB noise figure) \\
+Molecular absorption $k(f)$ & $1.54 \times 10^{-3}$~m$^{-1}$ (6.68~dB/km) \\
+Wall losses $L_w$ & solid 30~dB, wood 20~dB, glass 15~dB \\
+Human body loss $L_h$ & 20~dB \\
+Minimum AP spacing $d_{\min}$ & 3~m \\
+Fitness weights $w_c, w_d, \beta, \gamma, B$ & 0.4, 0.6, 0.25, 0.3, 0.5 \\
+PSO: swarm $S$, iterations per tier $T$ & 50, 20 \\
+PSO: inertia $w$, $c_1$, $c_2$ & 0.9 $\to$ 0.4, 1.5, 1.5 \\
+AP actuator speed & 0.2~m/s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Crowd model}
+\label{sec:crowd}
+A crowd consists of 9 circular clusters of radius 2~m with random centres on the floor. Inside a cluster the density falls linearly from 1 at the centre to 0 at the edge, and overlapping clusters are capped at 1. Every run and every time step draws a new, independent crowd from a fixed random seed, so all methods are compared on exactly the same crowds (common random numbers). For the density experiment we vary the number of clusters: 3 (low), 6 (medium), 9 (high) and 12 (ultra-dense).
+
+\section{Experiments}
+All dynamic runs start from the \emph{commissioned layout}: the 14 MILP AP positions, with heights and beamwidths that TeraMove may change. Three experiments are run, each over 30 independent seeds (Figure~\ref{fig:experiments}):
+\begin{description}[font=\normalfont\bfseries,leftmargin=1.5em,style=nextline]
+\item[Tiers.] For each of 30 crowds, all four tiers are run in order, even when an earlier tier already meets the target, so that the gain and cost of every tier can be measured.
+\item[Temporal.] Three crowd shifts $t_0, t_1, t_2$ in a row; each step starts from the layout left by the previous step. This tests whether TeraMove keeps working as the crowd keeps changing.
+\item[Density.] One adaptation step on crowds of 3, 6, 9 and 12 clusters, 30 crowds each, for all compared methods.
+\end{description}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.98\textwidth]{diagrams/d_experiments.pdf}
+\caption{Design of the evaluation.}
+\label{fig:experiments}
+\end{figure}
+
+\section{Metrics and statistics}
+For each run we record the density-weighted coverage before and after adaptation, the tier at which the cascade stopped, the total AP movement (sum over all APs, in metres), the largest single-AP movement and the optimizer's wall-clock time. The \emph{actuation time} is the largest single-AP movement divided by the actuator speed of 0.2~m/s, because the APs move in parallel. Every result is the mean over 30 runs with a 95\% Student-$t$ confidence interval. Paired comparisons between methods use the two-sided Wilcoxon signed-rank test on the same crowds.
+
+\section{Running the experiments}
+All results in this report are produced by two commands, run from the \texttt{code/} folder:
+\begin{lstlisting}[language=bash]
+PYTHONPATH=. python -m teramove_eval.run_short --exp all     # simulations, about 40 min
+PYTHONPATH=. python -m teramove_eval.make_short_assets       # figures, tables, numbers
+\end{lstlisting}
+The simulations use all CPU cores. On a 16-core machine the four experiments took 5~s (commissioning), 108~s (tiers), 984~s (temporal) and 1337~s (density), about 41 minutes in total. The raw results are stored as JSON files in \texttt{code/teramove\_eval/results\_short/}, and every number in the paper and in this report is computed from them; nothing is typed by hand.
+
+\section{Testing}
+The simulator and optimizer are covered by unit tests (\texttt{code/tests/}), which check the physical model (antenna gain normalisation, absorption value, compass azimuths, saturating blockage, user positions) and the optimizer (Tier 2 never moves an AP and never lowers the fitness, best-server association is never worse than the fixed one, the greedy seed beats the static layout under a crowd). All 12 tests pass:
+\begin{lstlisting}[language=bash]
+cd code && python -m pytest -q tests        # 12 passed
+\end{lstlisting}
+
+\section{Interactive demonstration}
+Besides the batch experiments, we built an interactive demonstration (Figure~\ref{fig:dashboard}). A FastAPI back end (\texttt{demo/api.py}) exposes the floor plan and runs the optimizer on request, either on random crowds or on crowds placed by the user. A React dashboard (\texttt{demo/dashboard/}) lets the user choose the number of time steps, start a run, and see for each step the crowd, the AP layout before and after adaptation, the SINR maps, and charts of coverage over time, movement and optimization time. A matplotlib tool (\texttt{studies/main2.py}) also lets the user click on the floor plan to place people by hand. A short video of the demonstration is included in \texttt{results/media/}.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=6mm and 9mm]
+\node[bx,text width=34mm] (ui) {React dashboard\\(choose steps, start run,\\view maps and charts)};
+\node[bx,text width=34mm,right=of ui] (api) {FastAPI back end\\\texttt{/environment}, \texttt{/simulate},\\\texttt{/run/random}, \texttt{/run/manual}};
+\node[bxd,text width=34mm,right=of api] (sim) {\texttt{chsr\_sim}\\cascade, PSO,\\SINR maps};
+\draw[ar] ([yshift=2mm]ui.east)--([yshift=2mm]api.west); \draw[ar] ([yshift=-2mm]api.west)--([yshift=-2mm]ui.east);
+\draw[ar] ([yshift=2mm]api.east)--([yshift=2mm]sim.west); \draw[ar] ([yshift=-2mm]sim.west)--([yshift=-2mm]api.east);
+\node[lbl,above=1mm of ui] {browser}; \node[lbl,above=1mm of sim] {Python};
+\end{tikzpicture}
+\caption{Architecture of the interactive demonstration.}
+\label{fig:dashboard}
+\end{figure}

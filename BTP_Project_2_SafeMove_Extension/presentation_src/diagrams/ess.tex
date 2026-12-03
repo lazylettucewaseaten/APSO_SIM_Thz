@@ -1,0 +1,25 @@
+% ESS flowchart for one AP order.
+\begin{tikzpicture}[node distance=5mm and 8mm]
+\node[term] (s) {Start: floor $\ell = C_0$, all changing APs pending};
+\node[bx, below=of s, text width=58mm] (pick) {Take next pending AP $i$ (in the chosen order)};
+\node[bx, below=of pick, text width=58mm] (cand) {Candidate start times: $0$ and the arrival time of every AP already placed};
+\node[dec, below=of cand, text width=30mm] (ok) {coverage $\ge \ell$ at every later step?};
+\node[bxg, right=12mm of ok, text width=30mm] (place) {Place $i$ at the earliest such time};
+\node[bx, below=of ok, text width=58mm] (wait) {No time works: $i$ waits for the next pass};
+\node[dec, below=of wait, text width=30mm] (any) {anyone placed in this pass?};
+\node[bxd, right=12mm of any, text width=34mm] (force) {Forced: start the AP with the smallest dip, lower $\ell$ to it};
+\node[dec, below=of any, text width=22mm] (left) {APs left?};
+\node[term, below=of left] (e) {Return start times};
+\draw[ar] (s) -- (pick);
+\draw[ar] (pick) -- (cand);
+\draw[ar] (cand) -- (ok);
+\draw[ar] (ok) -- node[lbl, above] {yes} (place);
+\draw[ar] (ok) -- node[lbl, right] {no} (wait);
+\draw[ar] (wait) -- (any);
+\draw[ar] (any) -- node[lbl, above] {no} (force);
+\draw[ar] (any) -- node[lbl, right] {yes} (left);
+\draw[ar] (force) |- (left);
+\draw[ar] (place.east) -- ++(6mm,0) |- (pick.east);
+\draw[ar] (left.west) -- node[lbl, above] {yes} ++(-36mm,0) |- (pick.west);
+\draw[ar] (left) -- node[lbl, right] {no} (e);
+\end{tikzpicture}

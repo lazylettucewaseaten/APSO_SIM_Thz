@@ -1,0 +1,43 @@
+\chapter{Related Work}
+\label{ch:related}
+
+We group earlier work into four areas: planning where APs or base stations go, using swarm methods in wireless networks, physically moving the radio, and sensing or predicting blockage. Table~\ref{tab:related} summarises how TeraMove differs.
+
+\section{Placement before deployment}
+Placing base stations and APs is a classical planning problem. Baswade \textit{et al.}~\cite{baswade18} placed LAA/LTE-U base stations in heterogeneous networks with mixed-integer optimization. Liu \textit{et al.}~\cite{liu22} maximised the line-of-sight coverage of mmWave WLANs with several APs. The MILP baseline of this project (Section~\ref{sec:milp}) belongs to this group. Such methods give good initial layouts, but they are solved once and do not react when propagation changes, for example when a crowd forms.
+
+\section{Swarm optimization in wireless networks}
+PSO and its variants have been used for many wireless problems, such as placing a UAV base station in 3D~\cite{alzenad17} and designing beamformers for massive MIMO~\cite{kareem20}. These works optimise placement or communication parameters in one step. They do not separate cheap electronic changes from costly physical ones, and they do not try to keep the physical movement small.
+
+\section{Moving the radio}
+Physical mobility is a second way to follow users. UAV base stations can move in 3D and plan their paths to serve users~\cite{alzenad17,mamaghani22}. Murakami \textit{et al.}~\cite{murakami18} studied indoor WLAN APs that move according to the user distribution. Movable antennas change the antenna position by a few wavelengths to exploit spatial variations of the channel~\cite{zhu24}. None of these combines THz beam adaptation, height change and full repositioning in one escalating scheme driven by human blockage.
+
+\section{Sensing and predicting blockage}
+Vision-based learning has been used to predict mmWave and THz blockage before it happens and to hand users over in advance~\cite{charan21}. 3D LiDAR point clouds have been used to count and track people indoors at high resolution~\cite{yoon20,romero17}. These methods provide the human-density information that blockage-aware adaptation needs; TeraMove is a consumer of such information.
+
+\begin{table}[h]
+\centering
+\caption{Comparison of TeraMove with related work.}
+\label{tab:related}
+\small
+\begin{tabularx}{\textwidth}{@{}lXcccc@{}}
+\toprule
+\hrow \thead{Work} & \thead{Focus} & \thead{THz} & \thead{Beam} & \thead{Moves} & \thead{Crowd} \\
+\midrule
+Baswade \textit{et al.}~\cite{baswade18} & MILP placement of base stations & -- & -- & -- & -- \\
+Liu \textit{et al.}~\cite{liu22} & LoS coverage with multiple mmWave APs & -- & \checkmark & -- & -- \\
+Alzenad \textit{et al.}~\cite{alzenad17} & 3D UAV base-station placement & -- & -- & \checkmark & -- \\
+Murakami \textit{et al.}~\cite{murakami18} & Movable indoor WLAN APs & -- & -- & \checkmark & -- \\
+Zhu \textit{et al.}~\cite{zhu24} & Movable antennas & -- & -- & small & -- \\
+Charan \textit{et al.}~\cite{charan21} & Vision-aided blockage prediction & \checkmark & -- & -- & \checkmark \\
+Petrov \textit{et al.}~\cite{petrov17} & SINR with human blockers & \checkmark & \checkmark & -- & \checkmark \\
+MILP baseline (prior work) & Minimum-AP 3D placement & \checkmark & \checkmark & -- & -- \\
+\midrule
+\textbf{TeraMove (this work)} & \textbf{Escalating beam, height, 3D move} & \checkmark & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{keybox}[The gap we address]
+No earlier work combines (i) electronic beam adaptation, (ii) vertical AP adjustment and (iii) full 3D repositioning of indoor THz APs into a single scheme that escalates only when needed, is driven by the human-density map, and explicitly limits how far the APs travel.
+\end{keybox}

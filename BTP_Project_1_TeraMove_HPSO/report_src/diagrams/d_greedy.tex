@@ -1,0 +1,11 @@
+\input{_head}
+\begin{tikzpicture}[node distance=5mm and 9mm]
+\node[bx,text width=50mm] (c) {Candidate set: every cell centre $\times$\\heights 2.0, 2.6, 3.0 m $\times$ 8 azimuths\\$\times$ beamwidths 60$^\circ$, 90$^\circ$, 120$^\circ$};
+\node[bx,below=of c,text width=50mm] (p) {For each candidate, add it to the\\layout and measure the gain in\\density-weighted coverage};
+\node[bx,below=of p,text width=50mm] (k) {Keep the candidate with the\\largest gain};
+\node[dec,below=of k] (d) {$n$ APs\\placed?};
+\node[bxd,below=of d,text width=50mm] (h) {Hungarian match to current APs;\\use as one particle of Tier 4};
+\draw[ar] (c)--(p); \draw[ar] (p)--(k); \draw[ar] (k)--(d); \draw[ar] (d)--node[lbl,left]{yes}(h);
+\draw[ar] (d.east) -- ([xshift=8mm]d.east -| p.east) |- node[lbl,right,pos=0.25]{no} (p.east);
+\end{tikzpicture}
+\end{document}

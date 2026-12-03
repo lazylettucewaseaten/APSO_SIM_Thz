@@ -1,0 +1,198 @@
+\chapter{Results and Discussion}
+\label{ch:results}
+
+This chapter presents the results in the order of the research questions. We first check the static baseline, then measure what each tier contributes (Q1), then what the movement costs and how much the Hungarian matching saves (Q2), and finally how TeraMove behaves over time and against other optimizers. All values are means over 30 runs with 95\% confidence intervals.
+
+\section{Static baseline}
+Figure~\ref{fig:static} shows the SINR of the 14-AP MILP layout on the empty floor. Almost every cell is above the 5~dB threshold; the dark cells near the outer walls and behind solid walls are the few weak spots. In our simulator the commissioned layout covers 97.5\% of the cells of the empty floor (the small difference from the MILP's 100\% comes from the more detailed blockage and antenna model of the simulator).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/grey_thz_sinr_heatmap.png}
+\caption[SINR of the 14-AP MILP layout]{SINR of the 14-AP MILP layout on the empty floor. Triangles mark the APs; thick lines are walls.}
+\label{fig:static}
+\end{figure}
+
+\section{What a crowd does to the static layout}
+When a crowd of 9 clusters is added and the APs are not changed, the coverage of the commissioned layout drops from almost full coverage to \textbf{44.0\%} on average. Without the human-body loss the same layout would still cover 97.7\% of these crowds, so the outages are caused by blockage and not by the crowd simply standing in poorly covered areas.
+
+\begin{keybox}[Observation 1]
+A crowd removes more than half of the coverage of a layout that is perfect on the empty floor. Static planning alone cannot cope with crowds.
+\end{keybox}
+
+\section{Contribution of each tier (Q1)}
+Table~\ref{tab:tiers} and Figure~\ref{fig:tiers} show the coverage and movement after each tier, when all tiers are run on the same 30 crowds.
+
+\begin{table}[h]
+\centering
+\caption[Tier-wise coverage and displacement]{Tier-wise coverage and displacement (mean $\pm$ 95\% CI over 30 crowds; gain over the previous tier in brackets). Actuation time: largest single-AP move at 0.2~m/s, APs move in parallel.}
+\label{tab:tiers}
+\small
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+\hrow \thead{Tier} & \thead{Coverage (\%)} & \thead{Movement (m)} & \thead{Actuation (s)} & \thead{Type of change} \\
+\midrule
+Baseline & 44.0 $\pm$ 3.2 & 0.0 & 0 & None \\
+Tier 2 & 48.3 $\pm$ 3.2 \ (+4.3) & 0.0 & 0 & Electronic (beams) \\
+Tier 3 & 50.8 $\pm$ 3.1 \ (+2.5) & 1.4 & 2.9 & Small vertical move \\
+Tier 4 & \textbf{99.0 $\pm$ 0.4} \ (+48.2) & 83.5 & 73.8 & Full 3D repositioning \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_tiers.pdf}
+\caption[Coverage and movement after each tier]{Coverage (a) and total AP movement (b) after each tier (error bars: 95\% CI; dashed line: 90\% target).}
+\label{fig:tiers}
+\end{figure}
+
+Beam steering (Tier~2) recovers 4.3~percentage points (pp) without moving anything, and the height change (Tier~3) adds 2.5~pp for only 1.4~m of vertical movement. Together they recover 6.8~pp, and the coverage stays near 50\%, far below the target. Tier~4 adds 48.2~pp and reaches 99.0\%, meeting the 90\% target on \textbf{100\% of the crowds}, but it moves the APs by 83.5~m in total in a single adaptation. Tier~2 provides 7.8\% of the total improvement, at zero physical cost. Figure~\ref{fig:tierbox} shows that this pattern holds for every crowd, not only on average: Tiers 2 and 3 never come close to 90\%, while Tier~4 is above it in every run.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\textwidth]{figures/fig_tiers_box.pdf}
+\caption{Distribution of coverage after each tier over the 30 crowds.}
+\label{fig:tierbox}
+\end{figure}
+
+\subsection{Why beams and heights are not enough}
+The reason is simple geometry (Figure~\ref{fig:blockage}). By the ray-height formula, the ray from a user at 1.0~m to an AP at height $z_a$ is below head height (1.6~m) on the part of the link within $(1.6 - 1.0)/(z_a - 1.0)$ of its length from the user. This is 60\% of the link for $z_a = 2.0$~m and still 30\% for $z_a = 3.0$~m. A user standing inside a crowd is surrounded by people, so every ray that leaves the user towards any of the current AP positions crosses some of them. Turning the beam (Tier~2) cannot remove those people from the path, and raising the AP (Tier~3) only shortens the blocked part a little, limited by the 3~m ceiling. Only an AP moved close to the crowd, so that the ray rises above head height before it meets another person, restores the link (Tier~4).
+
+\begin{keybox}[Answer to Q1]
+No. In dense crowds, re-association, beam steering and height changes together recover less than 7 percentage points. Physical repositioning (Tier~4) is necessary to restore the coverage target.
+\end{keybox}
+
+\section{Cost of moving and the Hungarian saving (Q2)}
+Moving the APs restores coverage but costs movement. The Hungarian matching reduces this cost: compared with matching each AP to the nearest free new position, it cuts the Tier-4 movement from 105.0~m to \textbf{83.5~m}, a 20.5\% saving (Wilcoxon $p < 0.001$), without changing the coverage at all (Figure~\ref{fig:hungres}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/fig_hungarian.pdf}
+\caption{Tier-4 movement with nearest-neighbour and with Hungarian matching.}
+\label{fig:hungres}
+\end{figure}
+
+\subsection{Computing time}
+The optimizer is fast enough to run each time the crowd changes. On one CPU core, Tier~2 takes about 3.6~s, Tier~3 about 3.9~s and Tier~4 about 66.8~s (Figure~\ref{fig:runtime}). Tier~4 is slower because the swarm searches the full floor and each evaluation recomputes all links. The physical move itself takes about 74~s at 0.2~m/s, so planning and moving are of the same order, about one to two minutes in total.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.55\textwidth]{figures/fig_runtime.pdf}
+\caption{Optimizer run time per tier on one CPU core.}
+\label{fig:runtime}
+\end{figure}
+
+\begin{keybox}[Answer to Q2]
+Restoring the target after a strong crowd shift costs about 80--90~m of total AP movement and about a minute of actuation. The Hungarian matching removes one fifth of this movement for free.
+\end{keybox}
+
+\section{Adaptation over time}
+\label{sec:temporal}
+A real crowd keeps changing. In the temporal experiment, three crowd shifts follow each other and every step starts from the layout left by the previous one (Table~\ref{tab:temporal}, Figure~\ref{fig:temporal}).
+
+\begin{table}[h]
+\centering
+\caption[Coverage and movement over three crowd shifts]{Coverage before $\to$ after adaptation and total movement at each crowd shift (mean over 30 runs).}
+\label{tab:temporal}
+\small
+\begin{tabular}{@{}lccc c@{}}
+\toprule
+\hrow \thead{Method} & \thead{Step $t_0$} & \thead{Step $t_1$} & \thead{Step $t_2$} & \thead{Mean cov. / total move} \\
+\midrule
+Static layout & 42.7 & 43.1 & 43.3 & 43.0\% / 0~m \\
+Standard PSO & 42.7 $\to$ 54.4 & 41.0 $\to$ 62.9 & 37.3 $\to$ 62.0 & 59.8\% / 47.0~m \\
+Genetic algorithm & 42.7 $\to$ 58.3 & 36.5 $\to$ 64.0 & 30.9 $\to$ 62.2 & 61.5\% / 124.3~m \\
+\textbf{TeraMove} & 42.7 $\to$ \textbf{98.9} & 28.5 $\to$ \textbf{99.0} & 27.1 $\to$ \textbf{98.7} & \textbf{98.9\%} / 265.0~m \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_temporal.pdf}
+\caption[Coverage and movement over three crowd shifts]{(a) Coverage after adapting at each of three crowd shifts; the dotted lines show TeraMove's coverage just before adapting. (b) Total movement over the three shifts.}
+\label{fig:temporal}
+\end{figure}
+
+TeraMove raises the coverage from 42.7\% to 98.9\% at $t_0$, from 28.5\% to 99.0\% at $t_1$ and from 27.1\% to 98.7\% at $t_2$, moving the APs by 87.5~m, 89.2~m and 88.3~m. Tiers 2 and 3 never reach the target, so the cascade reaches Tier~4 at every step, and it meets the target in 100\% of the steps. The coverage before adapting is lower at $t_1$ and $t_2$ than at $t_0$, because the layout from the previous step was tuned for a different crowd: a layout placed for one crowd can be worse than the original MILP layout for the next one. This shows that adaptation must be repeated whenever the crowd changes.
+
+\section{Comparison with other optimizers}
+Figure~\ref{fig:density} and Table~\ref{tab:density} compare all methods after one adaptation step, for crowds of increasing size.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_density.pdf}
+\caption[Coverage and movement against crowd size]{Coverage (a) and total AP movement (b) after one adaptation step against crowd size (30 crowds per level; error bars: 95\% CI; dashed line: 90\% target).}
+\label{fig:density}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption[Coverage after one adaptation step for each crowd size]{Coverage (\%) after one adaptation step; total movement (m) in brackets.}
+\label{tab:density}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\hrow \thead{Method} & \thead{3 clusters} & \thead{6 clusters} & \thead{9 clusters} & \thead{12 clusters} & \thead{All} \\
+\midrule
+Static layout & 49.4 & 45.7 & 43.0 & 40.6 & 44.7 \\
+Static + re-association & 49.4 & 45.7 & 43.0 & 40.6 & 44.7 \\
+Re-assoc.\ + Tier 2 & 57.6 & 51.1 & 47.5 & 44.7 & 50.2 \\
+Standard PSO & 79.5 (25.0) & 64.7 (13.6) & 57.7 (12.1) & 49.9 (8.4) & 62.9 (14.8) \\
+Genetic algorithm & 82.8 (39.2) & 62.1 (24.3) & 59.0 (26.7) & 54.0 (24.9) & 64.5 (28.8) \\
+\textbf{TeraMove} & \textbf{96.4} (150.9) & \textbf{99.7} (96.5) & \textbf{99.0} (83.4) & \textbf{95.3} (78.7) & \textbf{97.6} (102.4) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Several points stand out:
+\begin{itemize}
+\item \textbf{Re-association alone gives nothing.} The static layout with re-association gives exactly the same coverage as with the design-time association (44.7\%), because for 98.9\% of the crowd the design-time AP is still the strongest one. When a link is blocked, the other APs are usually blocked too.
+\item \textbf{Beam steering alone gives little} (50.2\% on average) and it falls as the crowd grows.
+\item \textbf{The flat optimizers fall short.} Standard PSO and GA, with the same fitness and the same worst-case budget, reach 62.9\% and 64.5\% (Wilcoxon test against TeraMove: $p < 0.001$ for both). Searching all 70 dimensions at once from a random start is too hard for 60 iterations, and the movement penalty keeps them close to the old layout.
+\item \textbf{TeraMove stays above 95\%} at every crowd size, 97.6\% on average, and meets the 90\% target in 99.2\% of the events.
+\end{itemize}
+
+The price is movement. TeraMove moves the APs by 102.4~m per event on average, against 14.8~m for PSO and 28.8~m for GA. Figure~\ref{fig:tradeoff} places every method on a coverage--movement plane: the cheap methods are at the bottom left and never reach the target, and only TeraMove reaches it. Its extra movement buys about 35 percentage points of coverage over PSO. Interestingly, TeraMove moves the APs \emph{more} for small crowds (150.9~m at 3 clusters): with only a few clusters, the people can be far from the commissioned APs, and the swarm brings APs right next to each cluster to cover all of it.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\textwidth]{figures/fig_tradeoff.pdf}
+\caption{Coverage against movement for every method (mean over all crowd sizes, with 95\% CI).}
+\label{fig:tradeoff}
+\end{figure}
+
+\section{An example adaptation}
+Figure~\ref{fig:lifecycle} follows one run at step $t_0$. Panel (a) shows the commissioned APs and (b) their SINR on the empty floor. A crowd then forms (c) and the SINR collapses in and around the clusters (d): coverage falls to 41.2\%. TeraMove re-angles and moves the APs by 75.4~m in total (e), placing several of them next to the clusters, and the coverage rises to 97.6\% (f).
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\textwidth]{figures/grey_fig2a_aps_before.png}\caption{Commissioned AP positions}\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\textwidth]{figures/grey_fig2b_sinr_prev.png}\caption{SINR on the empty floor}\end{subfigure}\\[2mm]
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\textwidth]{figures/grey_fig2c_density.png}\caption{New human-density map}\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\textwidth]{figures/grey_fig2d_sinr_before.png}\caption{SINR with the crowd, before adapting}\end{subfigure}\\[2mm]
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\textwidth]{figures/grey_fig2e_aps_after.png}\caption{AP positions chosen by TeraMove}\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\textwidth]{figures/grey_fig2f_sinr_after.png}\caption{SINR after adaptation}\end{subfigure}
+\caption[One adaptation step from start to end]{One adaptation step from start to end ($t_0$ of one run).}
+\label{fig:lifecycle}
+\end{figure}
+
+\section{Optimizer convergence}
+Figure~\ref{fig:conv} shows how the best fitness of the two flat optimizers grows over their 60 iterations in our extended evaluation. Both improve steadily but slowly, and the confidence bands stay wide, which confirms that a flat search over all dimensions from a random start needs many more iterations than a single adaptation can afford. TeraMove avoids this by restricting the search in Tiers 2 and 3 and by starting Tier~4 from the current layout and a good greedy seed.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.66\textwidth]{figures/fig_convergence.pdf}
+\caption[Convergence of the flat optimizers]{Best fitness of standard PSO and GA over the iterations (mean over 30 runs, band: 95\% CI).}
+\label{fig:conv}
+\end{figure}
+
+\section{Summary of findings}
+\begin{enumerate}
+\item A crowd lowers the coverage of the commissioned layout from almost full coverage to 44.0\%.
+\item Re-association adds nothing, and beam steering plus height change add only 6.8~pp: in dense crowds electronic adaptation saturates (Q1).
+\item Full repositioning with a crowd-aware seed restores 99.0\% coverage and meets the target for every crowd, at about 83.5~m of movement per adaptation (Q2).
+\item The Hungarian matching saves 20.5\% of that movement at no cost in coverage.
+\item Over three crowd shifts TeraMove keeps 98.9\% coverage, while standard PSO and GA reach 59.8\% and 61.5\%.
+\end{enumerate}

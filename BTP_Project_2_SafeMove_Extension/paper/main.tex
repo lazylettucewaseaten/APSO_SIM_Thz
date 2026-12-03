@@ -1,0 +1,346 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{graphicx}
+\usepackage{stfloats}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{url}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\newtheorem{proposition}{Proposition}
+\input{numbers}
+
+\begin{document}
+
+\author{
+	\IEEEauthorblockN{Arpit Kumar, Arpit Bhomia, Ashish Ranjan, Saurav Gupta, and Anand M. Baswade}
+	\IEEEauthorblockA{Department of Computer Science and Engineering, Indian Institute of Technology Bhilai, India \\
+		Email: \{arpitk, arpitba, ashishr, sauravg, anand\}@iitbhilai.ac.in}}
+
+\title{SafeMove: Coverage-Safe and Rate-Aware Energy Saving for Movable Indoor THz Access Points}
+
+\maketitle
+
+\begin{abstract}
+Movable access points (APs) can restore the indoor terahertz (THz) coverage that human blockage takes away, but two costs are left out when only the final layout is judged: the service users get while the APs travel, and the power drawn by APs that a crowd leaves idle. We present SafeMove, which keeps the TeraMove placement (a MILP baseline, a 4-tier particle swarm cascade and Hungarian matching) and adds three parts. First, we prove that with a 5~dB SINR threshold the strongest-AP rule is the optimal and unique user association for every layout and power vector, so association needs no optimizer. Second, an earliest-safe-start (ESS) scheduler with smart transit orders the AP moves so that coverage never falls below its value before the move. Third, rate-aware joint power control and sleep (RA-JPS) puts idle APs to sleep and lowers the others to the smallest powers that keep \KeepSe\% of every user's spectral efficiency and a \RMin~Gb/s rate floor. Over \NMoves{} simulated moves, moving all APs at once lowers coverage below its value before the move in \TmDipEv\% of the moves, by \TmDip~pp on average. SafeMove keeps it at or above that value in \PrDipEvComplement\% of the moves, cuts the outage by \PrOutCut\% and loses \PrLostCut\% less data, with a move only \PrDurRatio{} times as long. RA-JPS saves \RRaSave\% of the network power for a \RRaLoss\% throughput loss, while a uniform 3~dB SINR margin loses \RMthreeLoss\% for a similar saving. Over the crowd dwell time SafeMove uses \EPrSave\% less energy and \EPrEpbCut\% less energy per delivered bit.
+\end{abstract}
+
+\begin{IEEEkeywords}
+THz communication, movable access points, human blockage, power control, sleep mode, energy efficiency, scheduling
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Terahertz (THz) links offer tens of gigahertz of bandwidth for sixth-generation (6G) indoor networks, but they need narrow beams and a clear line of sight. A person crossing the beam can add more than 20~dB of loss~\cite{b6,b14}. TeraMove~\cite{teramove} addresses this with movable APs: a mixed-integer linear program (MILP) gives the baseline layout, and when a crowd shift lowers the coverage, a 4-tier cascade tries beam steering, then height changes, and finally full 3D repositioning. In dense crowds only the last tier restores coverage, so the APs travel tens of metres on ceiling rails.
+
+TeraMove judges a move only by the layout it reaches. Two costs of a real deployment are not counted. \textbf{(i) Service during the move.} At 0.2~m/s a Tier-4 move takes about \TfDur~s. If all APs leave at once, as TeraMove assumes, the coverage first falls from \TfBefore\% to \TfTmMin\% on average, below its value before the adaptation started. \textbf{(ii) Power of idle APs.} A crowd leaves many APs without users, yet all of them transmit at full power and interfere with the others.
+
+This paper asks two questions. \textbf{(Q1)} Can the APs be moved so that no user loses service because of the move itself? \textbf{(Q2)} How much power can be saved without losing coverage, and what does the saving cost in throughput? The question of which AP serves a user turns out to have a simple answer in this setting, which we prove.
+
+We present \textit{SafeMove}. It keeps TeraMove unchanged and adds the following \textbf{contributions}:
+\begin{itemize}
+	\item A proof that at an SINR threshold of 0~dB or more, at most one AP can serve a location, so the strongest-AP rule is the optimal and unique association for every layout and power vector.
+	\item An earliest-safe-start (ESS) scheduler with smart transit, which gives every AP move the earliest start time at which the coverage stays at or above its value before the move.
+	\item Rate-aware joint power control and sleep (RA-JPS), a Yates power control with per-user targets that keep a share of each user's rate and a rate floor, instead of a uniform SINR margin.
+	\item An evaluation of coverage, throughput, handovers and energy during and after \NMoves{} moves, including the throughput cost of power saving.
+\end{itemize}
+
+\section{Related Work}
+
+Placement of APs before deployment has been solved with mixed-integer programs~\cite{b4} and line-of-sight coverage models~\cite{b7}. Movable platforms adapt coverage after deployment: UAV base stations~\cite{b15}, movable indoor WLAN APs~\cite{b21} and movable antennas~\cite{b22}. These works evaluate the positions the platforms reach, not the service while they travel. The closest idea to move scheduling is sensor relocation in wireless sensor networks, where nodes are moved in cascades to keep coverage~\cite{wang05}, and consistent updates in software-defined networks, where rules are changed in an order that never breaks a path~\cite{reitblatt12}. We apply the same principle to THz APs whose moves change the interference of every other link.
+
+Base-station sleep~\cite{feng17} and power models with a static and a load-dependent part~\cite{bjornson15} are well studied for cellular networks. Yates' framework~\cite{yates95} gives the minimal powers that meet per-user SINR targets. Load-aware association~\cite{ye13} can balance users across cells when several cells can serve a user. Above 100~GHz the power amplifier efficiency is low~\cite{rappaport19}, so the radiated power counts more in the AP's power draw. To our knowledge no prior work combines move scheduling, sleep and rate-aware power control for movable THz APs.
+
+\section{System Model}
+
+\subsection{Channel and Coverage}
+
+We use the TeraMove model~\cite{teramove}. The floor is divided into $1\times1$~m cells $c$ with users at height $z_u = 1$~m at the cell centres. The received power from AP $a$ at full power, $P_{c,a}$, includes free-space loss, molecular absorption, wall losses, a sector antenna whose gain depends on the beamwidth, and a human blockage loss
+\begin{equation}
+	L_{\text{dyn}} = L_h \Big[1 - \textstyle\prod_{c' \in \mathcal{C}_{c,a}} \big(1 - D_h(c')\,\mathbb{I}_{c'}\big)\Big],
+\end{equation}
+where $D_h(c') \in [0,1]$ is the human density of cell $c'$ on the link and $\mathbb{I}_{c'} = 1$ when the ray is below head height there. AP $a$ transmits with a power factor $p_a \in [0,1]$ of $P_{\max} = 20$~dBm; $p_a = 0$ means the AP sleeps. All APs share one channel, so the SINR of cell $c$ served by AP $a$ is
+\begin{equation}
+	\gamma_{c,a}(\mathbf{p}) = \frac{p_a P_{c,a}}{N_0 + \sum_{b \ne a} p_b P_{c,b}}.
+	\label{eq:sinr}
+\end{equation}
+A cell is covered when its SINR reaches $\gamma_{\text{th}} = 5$~dB. Coverage is weighted by the human density, $C(\mathbf{p}) = \sum_c D_h(c)\,\mathbb{1}[\gamma_c \ge \gamma_{\text{th}}] / \sum_c D_h(c)$.
+
+\subsection{Throughput}
+
+The link rate of a covered cell is $r_c = B \min(\log_2(1+\gamma_c), \eta_{\max})$ with bandwidth $B$ and a spectral efficiency cap $\eta_{\max}$, and $r_c = 0$ otherwise. $N$ users are spread over the cells in proportion to $D_h$, so cell $c$ holds $n_c = N D_h(c)/\sum_{c'} D_h(c')$ users. Each AP gives its $N_a$ users equal airtime, so a user of cell $c$ gets $r_c / \max(N_a, 1)$. With static links and full buffers this equals proportional-fair scheduling. We report the sum throughput, the 5th-percentile user rate and the share of users below a target $R_{\min}$.
+
+\subsection{Power and Energy}
+
+An awake AP draws $P_{\text{st}} + p_a P_{\max}/\eta_{\text{PA}}$ and a sleeping AP draws $P_{\text{sl}}$, where $\eta_{\text{PA}}$ is the power amplifier efficiency~\cite{bjornson15}. A moving AP's motor draws $P_{\text{act}}$. The energy of an adaptation is counted from the start of the move until the crowd changes again, a dwell time $T_{\text{dw}}$.
+
+\subsection{Transition Model}
+
+TeraMove gives the start layout $L_0$, the end layout $L_1$ and the Hungarian matching of their APs. AP $i$ starts at time $s_i$ and moves on a straight line at $v = 0.2$~m/s. The crowd is frozen during the move, and the network is evaluated every $\Delta t = 1$~s. A \textit{handover} is a change of the serving AP of a covered cell, and it interrupts the user for $t_{\text{HO}}$. A user that is covered by $L_1$ at full power but not at time $t$ is in \textit{outage}. The data lost during a move is $\int_0^{T} (R_{\text{ref}} - R(t))\,dt$, where $R(t)$ is the sum throughput and $R_{\text{ref}}$ is the sum throughput of $L_1$ at full power, the state TeraMove assumes from $t = 0$.
+
+\section{Proposed SafeMove Framework}
+
+\begin{figure}[t]
+	\centering
+	\begin{tikzpicture}[font=\scriptsize, node distance=3.5mm and 5mm,
+		box/.style={draw, rounded corners=1.5pt, align=center, inner sep=2pt, text width=2.05cm, minimum height=8mm},
+		new/.style={box, fill=teal!12}, arr/.style={-{Stealth[length=1.5mm]}}]
+		\node[box] (d) {Human-density map $D_h$};
+		\node[box, right=of d] (t) {TeraMove: MILP, 4-tier cascade, Hungarian};
+		\node[new, right=of t] (e) {ESS schedule + smart transit (IV-C)};
+		\node[new, below=of e] (j) {RA-JPS: sleep + Yates powers (IV-B)};
+		\node[box, below=of t] (n) {Network serves users during and after the move};
+		\node[new, below=of d] (s) {Strongest-AP association (IV-A)};
+		\draw[arr] (d) -- (t);
+		\draw[arr] (t) -- (e);
+		\draw[arr] (e) -- (j);
+		\draw[arr] (j) -- (n);
+		\draw[arr] (s) -- (n);
+	\end{tikzpicture}
+	\caption{SafeMove pipeline. Shaded blocks are new; TeraMove is unchanged.}
+	\label{fig:pipeline}
+	\vspace{-10pt}
+\end{figure}
+
+Fig.~\ref{fig:pipeline} shows the pipeline. When a crowd shift lowers the coverage below 90\%, TeraMove computes the new layout $L_1$. SafeMove then decides when each AP moves (ESS), how a moving AP points its beam (smart transit), and which APs sleep and at what power the others transmit (RA-JPS), at every time step of the move and after it.
+
+\subsection{User Association}
+
+\begin{proposition}
+	If $\gamma_{\text{th}} \ge 1$ (0~dB), then for every layout and power vector at most one AP gives cell $c$ an SINR of at least $\gamma_{\text{th}}$. Hence serving every cell by its strongest AP maximizes the coverage and the number of users that reach any rate requiring $\gamma_c \ge \gamma_{\text{th}}$, and no other association does as well.
+\end{proposition}
+\begin{proof}
+	Let $S_a = p_a P_{c,a}$ and suppose APs $a \ne b$ both reach $\gamma_{\text{th}} \ge 1$. By~\eqref{eq:sinr}, $S_a \ge N_0 + S_b + \dots > S_b$ and likewise $S_b > S_a$, a contradiction. The only AP that can reach the threshold is the strongest one.
+\end{proof}
+With $\gamma_{\text{th}} = 5$~dB the proposition holds, and power control and sleep cannot create a second choice either. Association therefore follows from the powers, and the decisions left are \textit{when} to move and \textit{how much} power to use.
+
+\subsection{Rate-Aware Joint Power Control and Sleep (RA-JPS)}
+
+Given the gains of the current layout, RA-JPS works in three steps:
+\begin{enumerate}
+	\item At full power, find the covered crowd cells $\mathcal{K}$ ($D_h > 0$) and their serving APs. Every AP that serves no cell of $\mathcal{K}$ sleeps.
+	\item Give each cell $c \in \mathcal{K}$ the SINR target
+	\begin{equation}
+		\begin{split}
+			t_c = \min\!\big(\gamma_c(\mathbf{1}),\ \max\big(&\gamma_{\text{th}},\ 2^{\rho\, \eta_c} - 1,\\
+			&2^{R_{\min}\max(N_a,1)/B} - 1\big)\big),
+		\end{split}
+		\label{eq:target}
+	\end{equation}
+	where $\eta_c = \min(\log_2(1+\gamma_c(\mathbf{1})), \eta_{\max})$ is the full-power spectral efficiency of the cell and $\rho$ is the share kept. The second term keeps $\rho$ of the user's link rate and the third keeps the user at $R_{\min}$ under equal airtime.
+	\item Starting at $p_a = 1$ for every awake AP, repeat until the powers stop changing:
+	\begin{equation}
+		p_a \leftarrow \max_{c \in \mathcal{K}_a} \frac{t_c \big(N_0 + \sum_{b \ne a} p_b P_{c,b}\big)}{P_{c,a}}.
+		\label{eq:yates}
+	\end{equation}
+\end{enumerate}
+The update~\eqref{eq:yates} is a standard interference function~\cite{yates95}. Since no target exceeds the full-power SINR, full power is feasible, and the iterates decrease monotonically to the minimal powers that meet all targets. Every cell of $\mathcal{K}$ keeps its AP and stays covered, so \textit{RA-JPS never lowers the coverage and causes no handover}, and every user keeps at least the share $\rho$ of its rate.
+
+\textit{Why not a uniform margin?} The usual target, $\gamma_{\text{th}}$ plus a margin, is the same for every cell. An AP with one weak cell then cannot lower its power at all, while an AP whose users are all strong is cut deeply and its users lose rate. The power saved per dB shrinks as the cut gets deeper, but the rate lost per dB does not, so many shallow cuts on every AP save more power per lost bit than a few deep ones. The share term in~\eqref{eq:target} makes such shallow cuts, and the rate floor protects users near $R_{\min}$. With $\rho = 100\%$ every target is the full-power SINR capped at the SINR where $\eta_{\max}$ binds (\CapDb~dB), so no user loses rate. SafeMove uses $\rho = 100\%$ during a move, which is short and in which users already lose service, and $\rho = \KeepSe\%$ after it.
+
+\subsection{Earliest-Safe-Start Scheduling with Smart Transit}
+
+\textit{Smart transit.} A moving AP starts with its old beam. At each time step it switches, once, to its new beam if that raises the coverage, and RA-JPS sets the powers of all APs. Both steps only raise the coverage of the full-power gains.
+
+\textit{ESS.} Moving all APs at once is fast, but some APs leave the users they serve before the new positions can serve them. Moving one AP at a time avoids this but takes the sum of all travel times. ESS (Algorithm~\ref{alg:ess}) places the APs one by one and gives each the earliest start time, among $t = 0$ and the arrival times of the APs already placed, at which the coverage at every later time step stays at or above the floor $C_0$, the coverage before the move. Adding an AP at time $t$ cannot change anything before $t$, so only the steps from $t$ on are checked. An AP that fits nowhere waits for the next pass, when more arrival times exist. If no waiting AP fits, the one with the smallest dip starts (a forced placement), and the floor drops to that dip. The check uses full power; RA-JPS can only raise the coverage. ESS tries three AP orders (APs serving the least crowd first, longest move first, shortest move first) and keeps the schedule with the fewest forced placements and, among those, the one that ends first.
+
+\begin{algorithm}[t]
+	\caption{Earliest-safe-start (ESS) for one AP order $\pi$}
+	\label{alg:ess}
+	\small
+	\begin{algorithmic}[1]
+		\State $s_i \gets \infty$ for every AP that changes; $\ell \gets C_0$; $\mathcal{P} \gets \pi$
+		\While{$\mathcal{P} \ne \emptyset$}
+		\State placed $\gets$ false
+		\For{$i \in \mathcal{P}$ in order}
+		\For{$t \in \{0\} \cup \{s_j + \tau_j : j \text{ placed}\}$, ascending}
+		\If{$C(t') \ge \ell$ for every step $t' \ge t$ with $s_i = t$}
+		\State $s_i \gets t$; remove $i$ from $\mathcal{P}$; placed $\gets$ true; \textbf{break}
+		\EndIf
+		\EndFor
+		\EndFor
+		\If{not placed}
+		\State start the $(i, t)$ with the highest lowest coverage $C^{*}$
+		\State $\ell \gets \min(\ell, C^{*})$; remove $i$ from $\mathcal{P}$ \Comment{forced}
+		\EndIf
+		\EndWhile
+		\State \Return start times $s$
+	\end{algorithmic}
+\end{algorithm}
+
+\textit{Guarantee.} If ESS makes no forced placement, the coverage stays at or above $C_0$ at every time step of the move. The move is never longer than moving one AP at a time.
+
+\section{Evaluation}
+
+\subsection{Setup}
+
+We reuse the TeraMove setup: a $32 \times 20 \times 3$~m floor of an office building, 14 APs from the MILP, 300~GHz, a 5~dB threshold and a synthetic crowd of circular clusters. Each run draws new crowds, and every result is a mean over independent seeds with 95\% confidence intervals and paired Wilcoxon tests. Three experiments give \NMoves{} moves: \textit{Tiers} (\NTiers{} crowds, the Tier-4 move from the commissioned layout), \textit{Temporal} (30 seeds $\times$ 3 crowd shifts, \NTemporal{} moves) and \textit{Density} (3, 6, 9 and 12 clusters, 30 crowds each, \NDensity{} moves). Table~\ref{tab:params} lists the new parameters. The power, user and rate values have no validated source for a 300~GHz AP, so we sweep them.
+
+\begin{table}[t]
+	\centering
+	\caption{Parameters Added to the TeraMove Setup}
+	\label{tab:params}
+	\resizebox{\columnwidth}{!}{%
+		\begin{tabular}{@{} l l @{}}
+			\toprule
+			\textbf{Parameter} & \textbf{Value (sweep)} \\
+			\midrule
+			Bandwidth $B$, spectral efficiency cap $\eta_{\max}$ & 10~GHz (5, 20), 6~b/s/Hz (4.5, 8) \\
+			Users $N$ (scaled with clusters in Density) & \NUsers{} (20, 100) \\
+			Rate floor $R_{\min}$ & \RMin~Gb/s (1, 10) \\
+			Share kept $\rho$, during / after the move & 100\% / \KeepSe\% (50 to 95\%) \\
+			PA efficiency $\eta_{\text{PA}}$ & \PEta\% (1, 5, 20\%) \\
+			Static, sleep, actuator power & \PStatic~W (0.5, 5), \PSleep~W, \PAct~W \\
+			Crowd dwell time $T_{\text{dw}}$, handover $t_{\text{HO}}$ & \TDwell~min, \THo~ms (5, 100) \\
+			AP speed $v$, time step $\Delta t$ & 0.2~m/s, 1~s \\
+			\bottomrule
+		\end{tabular}%
+	}
+	\vspace{-8pt}
+\end{table}
+
+We compare these move schedules: \textit{TeraMove} (all APs move at once, full power, old beam until arrival); \textit{one at a time} (APs move in turn, idle APs first); \textit{waves} (APs that keep the floor move together, waves in turn); \textit{all at once with smart transit and RA-JPS}; and \textit{SafeMove} (ESS, smart transit and RA-JPS). For power we compare full power, sleep only, JPS with a uniform margin of 0, 3 or 6~dB, and RA-JPS with $\rho = 100\%$ and $\rho = \KeepSe\%$.
+
+\subsection{Service During the Move}
+
+\begin{figure*}[t]
+	\centering
+	\includegraphics[width=0.92\textwidth]{figures/fig_move.pdf}
+	\vspace{-6pt}
+	\caption{Tier-4 move, mean over \NTiers{} crowds (shaded: 95\% CI). (a) Coverage; dashed: coverage before the move. (b) Sum throughput; dashed: final layout at full power, which TeraMove assumes from $t = 0$.}
+	\label{fig:move}
+	\vspace{-10pt}
+\end{figure*}
+
+Fig.~\ref{fig:move} shows the Tier-4 move. When all APs leave at once, the coverage falls from \TfBefore\% to \TfTmMin\% in the first seconds, because every AP stops serving its old users before it can reach the new ones. Smart transit alone softens the dip but does not remove it. SafeMove holds the coverage at or above the starting value, with a lowest coverage of \TfPrMin\%, and rises about as fast as TeraMove.
+
+\begin{table}[t]
+	\centering
+	\caption{Service During the Move, All \NMoves{} Moves (mean $\pm$ 95\% CI)}
+	\label{tab:moves}
+	\resizebox{\columnwidth}{!}{%
+		\begin{tabular}{@{} l c c c c c @{}}
+			\toprule
+			\textbf{Schedule} & \textbf{Lowest cov.} & \textbf{Dip} & \textbf{Outage} & \textbf{Data lost} & \textbf{Duration} \\
+			 & \textbf{(\%)} & \textbf{events} & \textbf{(s)} & \textbf{(Tb)} & \textbf{(s)} \\
+			\midrule
+			TeraMove (all at once) & \TmCovMinCi & \TmDipEv\% & \TmOutCi & \TmLostCi & \TmDurCi \\
+			One at a time & \SeqCovMinCi & \SeqDipEv\% & \SeqOutCi & \SeqLostCi & \SeqDurCi \\
+			Waves & \WvCovMinCi & \WvDipEv\% & \WvOutCi & \WvLostCi & \WvDurCi \\
+			All at once + smart + RA-JPS & \PsCovMinCi & \PsDipEv\% & \PsOutCi & \PsLostCi & \PsDurCi \\
+			\textbf{SafeMove} & \PrCovMinCi & \PrDipEv\% & \PrOutCi & \PrLostCi & \PrDurCi \\
+			\bottomrule
+		\end{tabular}%
+	}
+	\vspace{-8pt}
+\end{table}
+
+Table~\ref{tab:moves} pools all moves; the coverage before the move is \CovBefore\% on average. TeraMove dips below it in \TmDipEv\% of the moves, by \TmDip~pp on average. Moving one AP at a time or in waves keeps most of the floor but stretches the move, so the users wait much longer for the new layout: the outage grows to \SeqOut~s and \WvOut~s per served user and the lost data to \SeqLost~Tb and \WvLost~Tb. SafeMove dips in only \PrDipEv\% of the moves, each time after a forced placement (\EssForced\% of the moves). Against TeraMove it raises the lowest coverage from \TmCovMin\% to \PrCovMin\% ($p$ \PCovMin), cuts the outage by \PrOutCut\% ($p$ \POut) and loses \PrLostCut\% less data ($p$ \PLost), while its move lasts \PrDurRatio{} times as long ($p$ \PDur). The lowest sum throughput rises from \TmSumMin{} to \PrSumMin~Gb/s ($p$ \PSumMin). Smart transit and RA-JPS without ESS lose about as little data (\PsLostCut\% less than TeraMove), but they still dip in \PsDipEv\% of the moves; ESS adds the coverage guarantee at almost no cost in data or time. ESS takes \EssPlan~s per move on one CPU core for its three AP orders, and it runs once, before the move starts.
+
+The power rule during the move matters as much as the schedule. With a uniform 3~dB margin, the same ESS schedule loses \PjLostCh\% more data than TeraMove, and with $\rho = \KeepSe\%$ it loses only \PaLostCut\% less, against \PrLostCut\% less with $\rho = 100\%$, although the coverage is the same in all three cases. Power control slows down users whose links the move has already weakened. Judging a move only by coverage would hide this loss, which is why SafeMove keeps $\rho = 100\%$ for as long as the APs are travelling.
+
+\subsection{Power Control and Throughput}
+
+\begin{table}[t]
+	\centering
+	\caption{Power Rules on the Layouts After the Move (\NMoves{} Layouts)}
+	\label{tab:power}
+	\resizebox{\columnwidth}{!}{%
+		\begin{tabular}{@{} l c c c c c @{}}
+			\toprule
+			\textbf{Power rule} & \textbf{Awake} & \textbf{Radiated} & \textbf{Network} & \textbf{Sum thr.} & \textbf{5th pct.} \\
+			 & \textbf{APs} & \textbf{power (W)} & \textbf{power saved} & \textbf{change} & \textbf{change} \\
+			\midrule
+			Full power (TeraMove) & \RFullAwake & \RFullPtx & -- & -- & -- \\
+			Sleep only & \RSleepAwake & \RSleepPtx & \RSleepSave\% & \RSleepThrCh\% & \RSleepPfCh\% \\
+			JPS, 0~dB margin & \RMzeroAwake & \RMzeroPtx & \RMzeroSave\% & \RMzeroThrCh\% & \RMzeroPfCh\% \\
+			JPS, 3~dB margin & \RMthreeAwake & \RMthreePtx & \RMthreeSave\% & \RMthreeThrCh\% & \RMthreePfCh\% \\
+			JPS, 6~dB margin & \RMsixAwake & \RMsixPtx & \RMsixSave\% & \RMsixThrCh\% & \RMsixPfCh\% \\
+			RA-JPS, $\rho = 100\%$ & \RRpAwake & \RRpPtx & \RRpSave\% & \RRpThrCh\% & \RRpPfCh\% \\
+			\textbf{RA-JPS}, $\rho = \KeepSe\%$ & \RRaAwake & \RRaPtx & \RRaSave\% & \RRaThrCh\% & \RRaPfCh\% \\
+			\bottomrule
+		\end{tabular}%
+	}
+	\vspace{-8pt}
+\end{table}
+
+Table~\ref{tab:power} compares the power rules on the layout after each move. All rules keep every covered crowd cell covered. Sleep alone saves \RSleepSave\% and costs no throughput, because a sleeping AP serves nobody and only stops interfering; after a Tier-4 move almost every AP serves part of the crowd, so most of the saving must come from lower powers. The cost comes from the power cut. A uniform 3~dB margin saves \RMthreeSave\% of the network power but loses \RMthreeLoss\% of the sum throughput, and 0~dB saves \RMzeroSave\% for a loss of \RMzeroLoss\%, while it also lowers the 5th-percentile user rate by \RMzeroPfChNeg\%. The loss is smaller than the SINR drop suggests because \AtCapFull\% of the served users are above the \CapDb~dB cap at full power; without the cap the 3~dB loss would be \NoCapLoss\%. RA-JPS saves \RRaSave\% for a \RRaLoss\% loss ($p$ \PThrRaJ{} against the 3~dB margin), and its 5th-percentile user rate is \RRaPfCh\% above that of full power, because its rate floor keeps weak users and the lower interference helps them. With $\rho = 100\%$ RA-JPS loses nothing and still saves \RRpSave\%.
+
+\begin{figure}[t]
+	\centering
+	\includegraphics[width=\columnwidth]{figures/fig_front.pdf}
+	\vspace{-14pt}
+	\caption{Throughput against network power saved on the \NMoves{} layouts after the move (error bars: 95\% CI). Points along a line use a larger margin (0 to 13~dB), rate floor (1 to 20~Gb/s) or share kept (50 to 100\%); the 13~dB margin and $\rho = 100\%$ give the same powers.}
+	\label{fig:front}
+	\vspace{-10pt}
+\end{figure}
+
+Fig.~\ref{fig:front} traces each rule over its parameter. RA-JPS lies above the uniform margin at every power saving, so it is the better trade-off over the whole range, and a rate floor alone is worse than both. The ranking holds in every sweep. The throughput change of the 3~dB margin and of RA-JPS is \SeEightMthree\% and \SeEightRa\% with $\eta_{\max} = 8$~b/s/Hz, \BwTwentyMthree\% and \BwTwentyRa\% at $B = 20$~GHz, and \UHundredMthree\% and \UHundredRa\% with 100 users.
+
+\subsection{Handovers and Association}
+
+A move forces \InstSwitch\% of the crowd weight to change AP, and TeraMove makes \TmHo{} handovers per user during the move, SafeMove \PrHo. In bits the handover cost is small: at $t_{\text{HO}} = \THo$~ms the interruptions lose \HoLoss~Gb per move, against \OutLoss~Tb lost to outage, and even at 100~ms they are only \HoShare\% of the outage loss. In line with the proposition, no layout has a cell with two usable APs (largest crowd weight: \AssocMulti\%), and a load-aware association with the PACE solver and a proportional-fair re-association both move no user. The gain of load-aware association, for coverage and for throughput, is zero in this setting.
+
+\subsection{Energy and Crowd Size}
+
+\begin{figure*}[t]
+	\centering
+	\includegraphics[width=0.95\textwidth]{figures/fig_bars.pdf}
+	\vspace{-6pt}
+	\caption{TeraMove against SafeMove in each experiment (mean $\pm$ 95\% CI). (a) to (c) during the move; (d) over the crowd dwell time. Higher is better in (a), lower is better in (b) to (d).}
+	\label{fig:bars}
+	\vspace{-10pt}
+\end{figure*}
+
+Fig.~\ref{fig:bars} summarizes each experiment. Over the \TDwell-minute dwell time SafeMove uses \EPrKj~kJ per adaptation against \ETmKj~kJ for TeraMove, \EPrSave\% less ($p$ \PEnergy), for \EPrDataLoss\% less data, so its energy per bit is \EPrEpbCut\% lower. A system that saves power with the uniform 3~dB margin saves \EPjSave\% energy but delivers \EPjDataLoss\% less data. The saving depends on the assumed AP power: it is \SvEtaLow\% at $\eta_{\text{PA}} = 1\%$ and \SvEtaHigh\% at 20\%, and \SvPsLow\% at $P_{\text{st}} = 0.5$~W and \SvPsHigh\% at 5~W. It is largest for small crowds, where many APs sleep (\LvLowSave\% network power saved at 3 clusters, \LvUltraSave\% at 12).
+
+The link rate of served users is about \LvLink~Gb/s at every crowd level, so blockage does not slow down the users that the layout covers. The mean user rate falls from \LvLowMean{} to \LvUltraMean~Gb/s from 3 to 12 clusters because more users share each AP, and the 5th percentile drops to \LvUltraPf~Gb/s in the largest crowd. Dense crowds therefore need more APs or more bandwidth; better power control alone cannot close this gap.
+
+\section{Discussion}
+
+SafeMove needs no new hardware beyond TeraMove's rails: the schedule only delays some moves, and power control and sleep are standard AP functions. Three limits remain. The crowd is frozen during a move of about a minute; a crowd that moves meanwhile would need ESS to plan again at each density update. The power values of 300~GHz APs are not known, so the energy saving is given over a sweep; the coverage and throughput results do not depend on them. Finally, the equal-airtime model assumes full buffers; with bursty traffic, sleeping APs could save more.
+
+\section{Conclusion}
+
+Moving THz APs restores the coverage that a crowd blocks, but when all APs leave at once, users lose service during the move, and idle APs waste power after it. SafeMove keeps the TeraMove placement and schedules the moves so that coverage stays at its starting value in \PrDipEvComplement\% of the moves, with \PrOutCut\% less outage and \PrLostCut\% less lost data. Rate-aware power control and sleep saves \RRaSave\% of the network power for a \RRaLoss\% throughput loss, much less than a uniform SINR margin, and the whole system uses \EPrEpbCut\% less energy per delivered bit. We also prove that the strongest AP is the optimal association at a 5~dB threshold, so load-aware association brings no gain in the setting we study.
+
+\begin{thebibliography}{00}
+	\bibitem{teramove} A. Kumar, A. Bhomia, A. Ranjan, S. Gupta, and A. M. Baswade, ``TeraMove: Context-aware reconfiguration of indoor THz access points,'' under review, 2026.
+
+	\bibitem{b6} B. A. Bilgin, H. Ramezani, and O. B. Akan, ``Human blockage model for indoor terahertz band communication,'' in \textit{Proc. IEEE ICC Workshops}, 2019, pp. 1--6.
+
+	\bibitem{b14} V. Petrov, M. Komarov, D. Moltchanov, J. M. Jornet, and Y. Koucheryavy, ``Interference and SINR in millimeter wave and terahertz communication systems with blocking and directional antennas,'' \textit{IEEE Trans. Wireless Commun.}, vol.~16, no.~3, pp.~1791--1808, 2017.
+
+	\bibitem{b4} A. M. Baswade, S. Kiran M. R., B. R. Tamma, and A. Franklin, ``On placement of LAA/LTE-U base stations in heterogeneous wireless networks,'' in \textit{Proc. ICDCN}, 2018, pp. 37:1--37:10.
+
+	\bibitem{b7} Y. Liu, Y. Jian, R. Sivakumar, and D. M. Blough, ``Maximizing line-of-sight coverage for mmWave wireless LANs with multiple access points,'' \textit{IEEE/ACM Trans. Netw.}, vol.~30, no.~2, pp.~698--716, 2022.
+
+	\bibitem{b15} M. Alzenad, A. El-Keyi, F. Lagum, and H. Yanikomeroglu, ``3-D placement of an unmanned aerial vehicle base station (UAV-BS) for energy-efficient maximal coverage,'' \textit{IEEE Wireless Commun. Lett.}, vol.~6, no.~4, pp.~434--437, 2017.
+
+	\bibitem{b21} T. Murakami, S. Oka, Y. Takatori, M. Mizoguchi, and F. Maehara, ``On the feasibility of an adaptive movable access point system in a static indoor WLAN environment,'' \textit{IEICE Trans. Commun.}, vol.~E101-B, no.~7, pp.~1693--1700, 2018.
+
+	\bibitem{b22} L. Zhu, W. Ma, and R. Zhang, ``Movable antennas for wireless communication: Opportunities and challenges,'' \textit{IEEE Commun. Mag.}, vol.~62, no.~6, pp.~114--120, 2024.
+
+	\bibitem{wang05} G. Wang, G. Cao, T. La Porta, and W. Zhang, ``Sensor relocation in mobile sensor networks,'' in \textit{Proc. IEEE INFOCOM}, 2005, pp. 2302--2312.
+
+	\bibitem{reitblatt12} M. Reitblatt, N. Foster, J. Rexford, C. Schlesinger, and D. Walker, ``Abstractions for network update,'' in \textit{Proc. ACM SIGCOMM}, 2012, pp. 323--334.
+
+	\bibitem{feng17} M. Feng, S. Mao, and T. Jiang, ``Base station ON-OFF switching in 5G wireless networks: Approaches and challenges,'' \textit{IEEE Wireless Commun.}, vol.~24, no.~4, pp.~46--54, 2017.
+
+	\bibitem{bjornson15} E. Bj\"ornson, L. Sanguinetti, J. Hoydis, and M. Debbah, ``Optimal design of energy-efficient multi-user MIMO systems: Is massive MIMO the answer?,'' \textit{IEEE Trans. Wireless Commun.}, vol.~14, no.~6, pp.~3059--3075, 2015.
+
+	\bibitem{yates95} R. D. Yates, ``A framework for uplink power control in cellular radio systems,'' \textit{IEEE J. Sel. Areas Commun.}, vol.~13, no.~7, pp.~1341--1347, 1995.
+
+	\bibitem{ye13} Q. Ye, B. Rong, Y. Chen, M. Al-Shalash, C. Caramanis, and J. G. Andrews, ``User association for load balancing in heterogeneous cellular networks,'' \textit{IEEE Trans. Wireless Commun.}, vol.~12, no.~6, pp.~2706--2716, 2013.
+
+	\bibitem{rappaport19} T. S. Rappaport \textit{et al.}, ``Wireless communications and applications above 100 GHz: Opportunities and challenges for 6G and beyond,'' \textit{IEEE Access}, vol.~7, pp.~78729--78757, 2019.
+\end{thebibliography}
+
+\end{document}

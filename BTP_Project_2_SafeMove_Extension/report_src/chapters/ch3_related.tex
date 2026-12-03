@@ -1,0 +1,47 @@
+\chapter{Related Work}\label{ch:related}
+
+This chapter places the project among earlier studies. We group them by the question they answer. Table~\ref{tab:related} at the end compares them on the five features that matter here.
+
+\section{Blockage in mmWave and THz Networks}
+Human blockage has been modelled for both millimetre-wave (mmWave) and THz links. Petrov et al.~\cite{petrov2017interference} derive the SINR of THz systems with blockers and directional antennas. Gapeyenko et al.~\cite{gapeyenko2017temporal} study how long blockage events last when people walk. Bilgin et al.~\cite{bilgin2019human} give an indoor human blockage model for the THz band. Two common remedies are to keep links to several APs at the same time (multi-connectivity~\cite{petrov2017multiconn}) and to predict blockage before it happens, for example from camera images~\cite{charan2021vision}. These methods work with fixed APs. They change which AP or beam a user uses, but not where the APs are.
+
+\section{AP Placement and Movable Platforms}
+Placement before deployment is well studied. Baswade et al.~\cite{baswade2018placement} place LTE base stations with a mixed-integer program, and the MILP baseline of our group~\cite{milp2026} follows this approach for THz APs. Liu et al.~\cite{liu2022los} maximize line-of-sight coverage for mmWave WLANs with several APs. A layout chosen for an empty floor, however, does not know where the crowd will be.
+
+Moving the transmitter is a second option. UAV base stations can be placed in 3D for energy-efficient coverage~\cite{alzenad2017uav}. Murakami et al.~\cite{murakami2018movable} show that movable indoor WLAN APs are feasible, and movable antennas move the antenna element within a small region~\cite{zhu2024movable}. TeraMove~\cite{teramove2026} combines THz placement with movable APs and a tiered search. All these works evaluate the positions that the platforms reach. They do not look at the service during the trip, which is a main topic of this project.
+
+The closest ideas to move scheduling come from other fields. In mobile sensor networks, sensors are relocated in cascades so that coverage holes are filled without opening new ones~\cite{wang05}. In software-defined networks, consistent updates change forwarding rules in an order that never breaks a path~\cite{reitblatt12}. Our ESS scheduler applies the same principle to THz APs, where each move changes the interference on every other link.
+
+\section{User Association}
+When a user can reach several APs, the choice of AP decides the load of each AP. Ye et al.~\cite{ye2013association} maximize a utility of the AP loads in heterogeneous cellular networks, and Shen and Yu~\cite{shen2014pricing} use dual prices to coordinate the choice. In hybrid Li-Fi and Wi-Fi networks, an optical layer that needs line of sight is backed by Wi-Fi, which is the closest analogue to our THz and Wi-Fi network~\cite{wu2017lifi}. Assigning users with different airtime needs to APs with limited airtime is a generalized assignment problem (GAP)~\cite{fleischer2006gap}. Classical tools for the GAP are Lagrangian relaxation~\cite{fisher1986multiplier,geoffrion1974lagrangean}, subgradient optimization~\cite{held1974subgradient} and ejection-chain search~\cite{yagiura2004ejection}. PACE combines these tools in a fast solver that can also prove that its answer is optimal.
+
+\section{Power Control and Sleep}
+Foschini and Miljanic~\cite{foschini1993power} and Yates~\cite{yates1995framework} give iterative power control methods that find the smallest powers meeting per-user SINR targets. Base-station sleep is a well-known way to save energy in cellular networks~\cite{feng17}, and power models with a fixed part and a load-dependent part are standard~\cite{bjornson15}. Above 100~GHz, power amplifiers are much less efficient~\cite{rappaport2019above100}, so the radiated power counts more in the total power draw. These methods usually target a fixed SINR margin. RA-JPS instead sets a separate target for each user that keeps a share of its rate.
+
+\begin{table}[t]
+\centering
+\caption{Comparison with related work. \checkmark: addressed; --: not addressed; (\checkmark): partly.}
+\label{tab:related}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\hrow \thead{Work} & \thead{Blockage} & \thead{Moves APs} & \thead{Association} & \thead{Power / sleep} & \thead{During move} \\
+\midrule
+Petrov et al.~\cite{petrov2017interference,petrov2017multiconn} & \checkmark & -- & (\checkmark) & -- & -- \\
+Charan et al.~\cite{charan2021vision} & \checkmark & -- & (\checkmark) & -- & -- \\
+Liu et al.~\cite{liu2022los} & \checkmark & -- & -- & -- & -- \\
+MILP placement~\cite{milp2026} & (\checkmark) & -- & -- & -- & -- \\
+Alzenad et al.~\cite{alzenad2017uav} & -- & \checkmark & -- & (\checkmark) & -- \\
+Murakami et al.~\cite{murakami2018movable} & (\checkmark) & \checkmark & -- & -- & -- \\
+Ye et al.~\cite{ye2013association} & -- & -- & \checkmark & -- & -- \\
+Wu et al.~\cite{wu2017lifi} & \checkmark & -- & \checkmark & -- & -- \\
+Yates~\cite{yates1995framework}, Feng et al.~\cite{feng17} & -- & -- & -- & \checkmark & -- \\
+Wang et al.~\cite{wang05} (sensors) & -- & \checkmark & -- & -- & \checkmark \\
+TeraMove~\cite{teramove2026} & \checkmark & \checkmark & (\checkmark) & -- & -- \\
+\midrule
+\textbf{This project} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To our knowledge, no earlier work combines airtime-aware hybrid association, minimum-power control and physical reconfiguration of THz APs, and none schedules the moves of THz APs so that service during the move is protected.

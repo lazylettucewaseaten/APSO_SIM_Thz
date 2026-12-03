@@ -1,0 +1,11 @@
+\input{_head}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \i/\n/\d/\c/\f in {0/Tier 1/No action/0 m\enspace$\cdot$\enspace 0 s/white,1/Tier 2/Steer beams/0 m\enspace$\cdot$\enspace milliseconds/pgrey,2/Tier 3/Change AP height/about 1 m\enspace$\cdot$\enspace seconds/lgrey,3/Tier 4/Move APs in 3D/tens of m\enspace$\cdot$\enspace about a minute/dgrey}{
+  \fill[\f,draw=ink,line width=0.6pt] (\i*3.3,0) rectangle ++(3.1,1.0+\i*0.9);
+  \node[font=\small\bfseries,anchor=south] at (\i*3.3+1.55,1.02+\i*0.9) {\n};
+  \node[font=\small,align=center,text width=29mm] at (\i*3.3+1.55,0.45) {\ifnum\i=3\color{white}\fi\d};
+  \node[font=\footnotesize\itshape,align=center,text width=30mm,text=dgrey] at (\i*3.3+1.55,-0.35) {\c};
+}
+\draw[ar] (0,4.6)--node[lbl,above,sloped]{more freedom, more coverage, more cost}(12.9,4.6);
+\end{tikzpicture}
+\end{document}

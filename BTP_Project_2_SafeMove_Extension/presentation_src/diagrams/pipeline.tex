@@ -1,0 +1,29 @@
+% Overall pipeline: baseline blocks light grey, new blocks dark.
+\begin{tikzpicture}[node distance=6mm and 7mm, every node/.style={text width=30mm}]
+\node[term, text width=26mm] (crowd) {Crowd changes\\(density map $D_h$)};
+\node[bxg, right=of crowd] (check) {Coverage check\\(Tier 1)};
+\node[bxd, right=12mm of check, text width=34mm] (a) {\textbf{Stage A: TeraMove-H}\\re-associate (PACE) $\rightarrow$ sleep + power $\rightarrow$ beams};
+\node[dec, below=9mm of a, text width=18mm] (enough) {target met?};
+\node[bxg, left=12mm of enough] (tm) {Mechanical stage\\(search + Hungarian)\\gives $L_0 \rightarrow L_1$};
+\node[bxd, below=9mm of tm, text width=30mm] (ess) {\textbf{ESS}\\start time of each AP};
+\node[bxd, right=of ess, text width=30mm] (move) {\textbf{Smart transit}\\every 1 s of the move};
+\node[bxd, right=of move, text width=30mm] (ra) {\textbf{RA-JPS}\\sleep + power\\($\rho=100\%$ in move)};
+\node[bxg, below=11mm of move, text width=40mm] (steady) {Steady state on $L_1$:\\RA-JPS with $\rho=90\%$};
+\node[bx, left=of steady, text width=26mm] (assoc) {Strongest-AP rule\\(proved optimal)};
+\node[bxl, right=of steady, text width=30mm] (acc) {Accounting: coverage, rate, handovers, energy};
+\node[term, right=10mm of enough, text width=16mm] (done) {serve\\users};
+\draw[ar] (crowd) -- (check);
+\draw[ar] (check) -- node[lbl, below, text width=9mm, align=center] {$<90\%$} (a);
+\draw[ar] (a) -- (enough);
+\draw[ar] (enough) -- node[lbl, above, text width=6mm] {yes} (done);
+\draw[ar] (enough) -- node[lbl, above, text width=6mm] {no} (tm);
+\draw[ar] (tm) -- (ess);
+\draw[ar] (ess) -- (move);
+\draw[ar] (move) -- (ra);
+\draw[ard] (assoc) -- (steady);
+\draw[ard] (steady) -- (acc);
+\begin{scope}[on background layer]
+\node[grp, fit=(ess)(move)(ra), label={[lbl, text width=70mm, align=left, anchor=north west]south west:Stage B: SafeMove (repeated every 1 s of the move)}] (b) {};
+\end{scope}
+\draw[ar] (b.south -| steady.north) -- node[lbl, right, text width=18mm, align=left] {all arrived} (steady);
+\end{tikzpicture}

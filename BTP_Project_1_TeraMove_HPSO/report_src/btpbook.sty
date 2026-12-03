@@ -1,0 +1,124 @@
+% btpbook.sty -- black, white and grey book style for the B.Tech project reports.
+% Use with: \documentclass[11pt,a4paper,oneside,openany]{book}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{btpbook}[2026/12/01 BTP book style]
+
+% ---------- fonts ----------
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage[lining]{ebgaramond}
+\RequirePackage{amsmath}
+\RequirePackage[ebgaramond]{newtxmath}
+\RequirePackage[protrusion=true,expansion=true]{microtype}
+
+% ---------- page ----------
+\RequirePackage[a4paper,top=28mm,bottom=28mm,inner=30mm,outer=26mm,headheight=14pt,headsep=10mm,footskip=12mm]{geometry}
+\linespread{1.08}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{0.25em}
+
+% ---------- colours (greys only) ----------
+\RequirePackage[table]{xcolor}
+\RequirePackage{btpdiag}
+\color{ink}
+
+% ---------- general packages ----------
+\RequirePackage{amsmath}
+\RequirePackage{graphicx}
+\RequirePackage{booktabs,array,tabularx,multirow}
+\RequirePackage{enumitem}
+\RequirePackage{caption,subcaption}
+\RequirePackage{float}
+\RequirePackage{textcomp}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{emptypage}
+\RequirePackage[hidelinks,bookmarksnumbered]{hyperref}
+\RequirePackage{upquote}
+\RequirePackage{listings}
+
+\setlist{itemsep=0.15em,topsep=0.4em,leftmargin=1.6em}
+\setlist[itemize]{label={\color{dgrey}\textbullet}}
+
+% ---------- chapter and section headings ----------
+\titleformat{\chapter}[display]
+  {\normalfont\color{ink}}
+  {\vspace*{-6mm}{\scshape\large\color{mgrey}\textls[160]{\MakeLowercase{\chaptertitlename}}\quad}{\fontsize{44}{44}\selectfont\color{lgrey}\thechapter}}
+  {4mm}
+  {\fontsize{26}{30}\selectfont}
+  [\vspace{3mm}{\color{dgrey}\titlerule[0.6pt]}]
+\titleformat{name=\chapter,numberless}[display]
+  {\normalfont\color{ink}}{}{0pt}{\fontsize{26}{30}\selectfont}[\vspace{3mm}{\color{dgrey}\titlerule[0.6pt]}]
+\titlespacing*{\chapter}{0pt}{0pt}{12mm}
+\titleformat{\section}{\normalfont\Large}{\color{mgrey}\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\itshape}{\color{mgrey}\upshape\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\scshape}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.4em}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{1}
+
+% ---------- table of contents ----------
+\titlecontents{chapter}[2.2em]{\addvspace{0.7em}\large}
+  {\contentslabel[\color{mgrey}\thecontentslabel]{2.2em}}{\hspace*{-2.2em}}
+  {\hfill\contentspage}
+\titlecontents{section}[4.6em]{\normalsize}
+  {\contentslabel[\color{mgrey}\thecontentslabel]{2.4em}}{}
+  {\titlerule*[0.7pc]{\color{lgrey}.}\contentspage}
+
+% ---------- running heads ----------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection\quad #1}}
+\fancyhead[L]{\small\scshape\color{mgrey}\nouppercase{\leftmark}}
+\fancyhead[R]{\small\color{mgrey}\thepage}
+\fancyfoot[C]{\footnotesize\color{mgrey}\btpfooter}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{lgrey}\hrule width\headwidth height\headrulewidth}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\color{mgrey}\thepage}\renewcommand{\headrulewidth}{0pt}}
+\newcommand{\btpfooter}{}
+\newcommand{\setbtpfooter}[1]{\renewcommand{\btpfooter}{#1}}
+
+% ---------- captions ----------
+\captionsetup{font={small},labelfont={sc,color=dgrey},labelsep=period,justification=justified,singlelinecheck=true,skip=6pt}
+\captionsetup[table]{position=top}
+
+% ---------- tables ----------
+\renewcommand{\arraystretch}{1.18}
+\newcommand{\thead}[1]{\textsc{#1}}
+\newcommand{\hrow}{\rowcolor{pgrey}}
+
+% ---------- boxes ----------
+\newtcolorbox{keybox}[1][In short]{enhanced,colback=pgrey,colframe=pgrey,boxrule=0pt,
+  borderline west={2.2pt}{0pt}{dgrey},arc=0pt,left=10pt,right=8pt,top=6pt,bottom=6pt,
+  fonttitle=\scshape\color{dgrey},coltitle=dgrey,attach title to upper={\par\smallskip},title={#1}}
+\newtcolorbox{notebox}[1][Note]{enhanced,breakable,colback=white,colframe=lgrey,boxrule=0.5pt,arc=1pt,
+  left=8pt,right=8pt,top=5pt,bottom=5pt,fonttitle=\scshape,coltitle=dgrey,colbacktitle=white,
+  attach boxed title to top left={xshift=8pt,yshift=-2.5mm},boxed title style={boxrule=0pt,colframe=white},title={#1}}
+\newtcolorbox{algobox}[1]{enhanced,breakable,colback=white,colframe=ink,boxrule=0.5pt,arc=0pt,
+  left=8pt,right=8pt,top=4pt,bottom=6pt,toprule=1.1pt,bottomrule=1.1pt,leftrule=0pt,rightrule=0pt,
+  fonttitle=\normalsize,coltitle=ink,colbacktitle=white,title={\textsc{Algorithm}\enspace #1},
+  titlerule=0.5pt,titlerule style=ink}
+
+% ---------- simple pseudocode ----------
+% Usage:
+% \begin{algobox}{\label{alg:x}Name}
+% \begin{pseudo}
+%   \PI{0} \KW{Input:} ...
+%   \PI{1} \KW{for} each AP \KW{do}
+% \end{pseudo}
+% \end{algobox}
+\newcounter{pline}
+\newenvironment{pseudo}{\setcounter{pline}{0}\small\begin{list}{}{\setlength{\leftmargin}{2.0em}\setlength{\labelwidth}{1.4em}\setlength{\labelsep}{0.6em}\setlength{\itemsep}{0.05em}\setlength{\parsep}{0pt}\setlength{\topsep}{0.2em}}}{\end{list}}
+\newcommand{\PI}[1]{\stepcounter{pline}\item[{\footnotesize\color{mgrey}\arabic{pline}}]\hspace*{#1\dimexpr 1.4em\relax}}
+\newcommand{\KW}[1]{\textbf{#1}}
+\newcommand{\CM}[1]{\hfill{\color{mgrey}\itshape\footnotesize #1}}
+
+% ---------- code listings ----------
+\lstset{basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,frame=lines,framerule=0.4pt,rulecolor=\color{lgrey},
+  xleftmargin=1em,framexleftmargin=1em,commentstyle=\color{mgrey},keywordstyle=\bfseries,showstringspaces=false,breaklines=true}
+
+\RequirePackage{btpdiag}
+\endinput

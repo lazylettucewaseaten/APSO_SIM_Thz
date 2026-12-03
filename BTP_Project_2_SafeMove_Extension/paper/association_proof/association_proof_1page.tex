@@ -1,0 +1,42 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\newtheorem{claim}{Claim}
+\pagestyle{empty}
+
+\begin{document}
+\begin{center}
+{\large\bfseries Why user re-association cannot be improved in TeraMove}
+\end{center}
+
+\paragraph{Setting.} All APs use the same THz channel and transmit all the time. For a user (cell) $c$, let $S_a$ be the power received from AP $a$, let $T = \sum_b S_b$ be the total power received from all APs, and let $N > 0$ be the noise. If AP $a$ serves the user, everything it receives from the other APs is interference:
+\[
+\mathrm{SINR}_a = \frac{S_a}{N + T - S_a}.
+\]
+The user is covered if $\mathrm{SINR}_a \ge \gamma$, where $\gamma = 5$~dB $\approx 3.16$. This setting does not depend on where the APs are, how big the crowd is, or what power each AP uses: all of these only change the numbers $S_a$.
+
+\begin{claim}
+The strongest AP always gives the highest SINR.
+\end{claim}
+\noindent\emph{Why.} For every AP the same $T$ and $N$ appear. A larger own signal $S_a$ makes the numerator larger and the denominator $N + T - S_a$ smaller, so the SINR is larger. Hence the AP with the largest $S_a$ has the largest SINR. \qed
+
+\begin{claim}
+A user can be covered by at most one AP.
+\end{claim}
+\noindent\emph{Why.} Suppose two APs $a$ and $b$ both cover the user. AP $b$ is part of the interference seen with AP $a$, so
+\[
+S_a \ge \gamma\,(N + S_b) > 3.16\, S_b, \qquad\text{and in the same way}\qquad S_b > 3.16\, S_a .
+\]
+Together these give $S_a > 3.16 \times 3.16\, S_a \approx 10\, S_a$, which is impossible. Each AP would have to be more than three times stronger than the other. \qed
+
+\paragraph{Conclusion.}
+\begin{enumerate}
+\item If any AP can cover a user, then by Claim~2 there is exactly one such AP, and by Claim~1 it is the strongest AP. So ``connect to the strongest AP'', which TeraMove already does, covers every user that any association could cover. No other association rule can increase coverage.
+\item Each user has at most one AP that can serve it, so there is no choice to make. Moving users between APs to balance load is impossible, even when users have rate demands and APs have limited capacity.
+\item This holds for every AP layout (MILP and Tiers 1 to 4), every crowd size, and every power setting, including APs that sleep. When the crowd moves, users still switch to their new strongest AP (re-association is needed), but the rule itself cannot be improved.
+\item What can still be optimized is AP transmit power, AP sleep, and AP geometry (beams, height, position).
+\end{enumerate}
+
+\paragraph{When this stops being true.} The two claims use only two facts of the model: the threshold is above 0~dB, and all APs interfere all the time on one channel. Association becomes a real decision if APs use different channels, if the threshold is below 0~dB, or if APs transmit only part of the time. In the last case our measurements on 30 crowds still showed no gain, because a crowd user can almost never reach two APs at all (at most 0.7\% of crowd cells, even with interference ignored).
+
+\end{document}

@@ -1,0 +1,19 @@
+\input{_head}
+\begin{tikzpicture}[node distance=5mm and 10mm]
+\node[term] (s) {New human-density map};
+\node[dec,below=of s] (c1) {Tier 1: coverage\\$\ge 90\%$?};
+\node[bx,below=7mm of c1,text width=46mm] (t2) {Tier 2: steer beams\\(azimuth $\phi_a$, beamwidth $\theta_{\text{HPBW}}$)};
+\node[dec,below=of t2] (c2) {Coverage\\$\ge 90\%$?};
+\node[bx,below=7mm of c2,text width=46mm] (t3) {Tier 3: also change height\\($z_a \in [2.0, 3.0]$ m)};
+\node[dec,below=of t3] (c3) {Coverage\\$\ge 90\%$?};
+\node[bxd,below=7mm of c3,text width=46mm] (t4) {Tier 4: full 3D move\\($x_a, y_a$ unlocked, greedy seed)};
+\node[bx,below=of t4,text width=46mm] (h) {Hungarian matching of\\current APs to new positions};
+\node[term,right=16mm of c2] (keep) {Apply this layout,\\no further tiers};
+\draw[ar] (s)--(c1); \draw[ar] (c1)--node[lbl,left]{no}(t2); \draw[ar] (t2)--(c2);
+\draw[ar] (c2)--node[lbl,left]{no}(t3); \draw[ar] (t3)--(c3); \draw[ar] (c3)--node[lbl,left]{no}(t4);
+\draw[ar] (t4)--(h); \draw[ar] (h.east) -| (keep.south);
+\draw[ar] (c1.east) -| node[lbl,above,pos=0.25]{yes: no action} (keep.north);
+\draw[ar] (c2)--node[lbl,above]{yes}(keep);
+\draw[ar] (c3.east) -| node[lbl,below,pos=0.3]{yes} ([xshift=-6mm]keep.south);
+\end{tikzpicture}
+\end{document}

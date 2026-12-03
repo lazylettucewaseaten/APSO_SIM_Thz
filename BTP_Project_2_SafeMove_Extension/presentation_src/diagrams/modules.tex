@@ -1,0 +1,25 @@
+% Software structure: packages and data flow.
+\begin{tikzpicture}[node distance=4mm and 6mm]
+\node[bxg, text width=34mm] (chsr) {\texttt{chsr\_sim/}\\channel, HPSO, greedy seed, Hungarian};
+\node[bxg, below=of chsr, text width=34mm] (eval) {\texttt{teramove\_eval/}\\TeraMove runs (\texttt{run\_short.py})};
+\node[bxd, right=14mm of chsr, text width=36mm] (pw) {\texttt{power.py}\\gains, strongest AP, Yates, JPS};
+\node[bxd, below=of pw, text width=36mm] (tr) {\texttt{transition.py}\\move simulator, ESS, waves};
+\node[bxd, below=of tr, text width=36mm] (thr) {\texttt{throughput.py}\\rates, RA-JPS targets};
+\node[bxd, below=of thr, text width=36mm] (en) {\texttt{energy.py}\\energy of one event};
+\node[bx, right=14mm of tr, text width=36mm] (run) {\texttt{run.py}\\240 moves $\rightarrow$ JSON results};
+\node[bx, below=of run, text width=36mm] (mk) {\texttt{make\_assets.py}\\\texttt{make\_paper.py}\\figures, tables, numbers};
+\node[bxd, below=14mm of en, text width=36mm] (th) {\texttt{teramove\_h/}\\channel, crowd, PACE, Yates, GA, escalation};
+\node[bx, right=14mm of th, text width=36mm] (ex) {\texttt{experiments/}\\E1--E6 $\rightarrow$ JSON results};
+\node[bx, below=of ex, text width=36mm] (pl) {\texttt{plots/}\\TeraMove-H figures and numbers};
+\begin{scope}[on background layer]
+\node[grp, fit=(pw)(tr)(thr)(en), label={[lbl]above:\texttt{teramove\_ext/} (SafeMove)}] (ext) {};
+\end{scope}
+\draw[ar] (chsr) -- (eval);
+\draw[ar] (chsr) -- (pw);
+\draw[ar] (eval.east) -- (eval.east -| ext.west);
+\draw[ar] (ext.east |- run.west) -- (run.west);
+\draw[ar] (run) -- (mk);
+\draw[ar] (th) -- (ex);
+\draw[ar] (ex) -- (pl);
+\draw[ard] (th.north) -- node[lbl, right] {rate parameters} (ext.south -| th.north);
+\end{tikzpicture}

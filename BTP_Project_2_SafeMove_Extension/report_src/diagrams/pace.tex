@@ -1,0 +1,17 @@
+% PACE association solver, high level.
+\begin{tikzpicture}[node distance=5mm and 7mm]
+\node[bx, text width=34mm] (g) {Greedy: assign user--AP pairs by smallest airtime};
+\node[bx, right=of g, text width=34mm] (c1) {Ejection chains (depth 1): push a served user to an AP with free airtime};
+\node[bx, right=of c1, text width=34mm] (dual) {Price airtime $\lambda_a$ and slots $\nu_a$; update by subgradient steps};
+\node[dec, below=8mm of dual, text width=24mm] (cert) {bound $L < n+1$?};
+\node[bx, left=of cert, text width=34mm] (regr) {Every 5 steps: greedy again in order of priced cost, keep if better};
+\node[term, below=6mm of cert, text width=28mm] (opt) {Optimal, certified};
+\node[bxg, left=of regr, text width=30mm] (d2) {After 200 steps: depth-2 chains, then tidy-up};
+\draw[ar] (g) -- (c1);
+\draw[ar] (c1) -- (dual);
+\draw[ar] (dual) -- (cert);
+\draw[ar] (cert) -- node[lbl, right] {yes} (opt);
+\draw[ar] (cert) -- node[lbl, above] {no} (regr);
+\draw[ar] (regr.north) -- ++(0,3mm) -| ($(dual.south west)+(4mm,0)$);
+\draw[ard] (regr) -- (d2);
+\end{tikzpicture}

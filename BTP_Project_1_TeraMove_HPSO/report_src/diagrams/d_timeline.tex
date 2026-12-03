@@ -1,0 +1,11 @@
+\input{_head}
+\begin{tikzpicture}[x=2.7cm,y=1cm]
+\draw[ink,line width=0.8pt] (0,0)--(5.1,0);
+\foreach \i/\m in {0/July,1/August,2/September,3/October,4/November}{
+  \draw[ink] (\i,0.12)--(\i,-0.12); \node[font=\small\scshape,anchor=north] at (\i+0.5,-0.15) {\m};}
+\draw[ink] (5,0.12)--(5,-0.12);
+\foreach \a/\b/\y/\t/\f in {0/1.1/3.35/{Literature and MILP baseline study}/pgrey,0.5/1.9/2.65/{Simulator \texttt{chsr\_sim} and dashboard}/lgrey,1.4/2.8/1.95/{Tiered PSO, Hungarian matching, baselines}/lgrey,2.6/4.1/1.25/{30-seed evaluation and model refinement}/dgrey,3.6/5.0/0.55/{Paper, report and presentation}/pgrey}{
+  \fill[\f,draw=ink,line width=0.5pt] (\a,\y-0.25) rectangle (\b,\y+0.25);
+  \node[font=\small,anchor=west] at (\b+0.05,\y) {\t};}
+\end{tikzpicture}
+\end{document}

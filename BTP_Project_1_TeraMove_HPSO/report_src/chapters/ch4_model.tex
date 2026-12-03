@@ -1,0 +1,74 @@
+\chapter{System Model and Problem Formulation}
+\label{ch:model}
+
+This chapter describes how the simulator computes the signal at every point of the floor. The model is the evaluation setting; the contribution of the project is the adaptation mechanism of Chapter~\ref{ch:method}, which does not depend on the fine details of the model.
+
+\section{Floor and grid}
+We model one floor of the IIT Bhilai engineering building, $32 \times 20$~m with a 3~m ceiling, including its walls (concrete, wood and glass) and 1~m cubicles. The floor is divided into $1~\text{m} \times 1~\text{m}$ cells, 640 in total, and a user is placed at the centre of each cell at a height of $z_u = 1.0$~m (a phone or laptop held by a person). An AP $a$ is at $(x_a, y_a, z_a)$ with a mounting height $z_a$ between 2.0 and 3.0~m, an azimuth $\phi_a$ (the compass direction it points to) and a beamwidth $\theta_a$. We write $d_{u,a}$ for the 3D distance between user $u$ and AP $a$.
+
+\section{Path loss}
+The loss of a line-of-sight link has three parts: spreading loss in free space (Friis), molecular absorption and wall losses:
+\begin{equation}
+PL_{\text{LoS}}(u,a) = 20\log_{10}\!\left(\frac{4\pi f d_{u,a}}{c}\right) + 4.343\, k(f)\, d_{u,a} + \sum_{w \in \mathcal{W}_{u,a}} L_w .
+\label{eq:pl}
+\end{equation}
+Here $f = 300$~GHz is the carrier frequency, $c$ the speed of light, $k(f) = 1.54 \times 10^{-3}$~m$^{-1}$ the absorption coefficient (6.68~dB/km, from ITU-R P.676~\cite{itu676}), and $\mathcal{W}_{u,a}$ the walls crossed by the straight line from $u$ to $a$. Each wall adds a fixed penalty $L_w$: 30~dB for solid walls, 20~dB for wood and 15~dB for glass.
+
+\section{Blockage by people}
+\label{sec:blockage}
+The human-density map gives a score $D_h(c) \in [0,1]$ for each cell $c$: 0 means nobody is there and 1 means the cell is full. A person blocks a link only if the ray passes through the person's body, that is, below head height $h_{\text{human}} = 1.6$~m. Because the user is low (1.0~m) and the AP is high, only the part of the ray close to the user is low enough to be blocked (Figure~\ref{fig:blockage}). The height of the ray above cell $c$ is found by linear interpolation:
+\begin{equation}
+z(c) = z_u + \frac{d^{2D}_{u,c}}{d^{2D}_{u,a}} \big(z_a - z_u\big),
+\end{equation}
+where $d^{2D}_{u,c}$ is the horizontal distance from the user to the nearest point of cell $c$ and $d^{2D}_{u,a}$ the horizontal length of the link. The expected blockage loss of the link is then
+\begin{equation}
+L_{\text{dyn}} = L_h \Big[\, 1 - \prod_{c \in \mathcal{C}_{u,a}} \big(1 - D_h(c)\, \mathbb{I}_c \big) \Big], \qquad \mathbb{I}_c = 1 \text{ if } z(c) \le h_{\text{human}},\ 0 \text{ otherwise}.
+\label{eq:ldyn}
+\end{equation}
+In words: each crossed cell blocks the ray with a chance equal to its density, but only if the ray is low enough there. The product is the chance that \emph{no} cell blocks the ray, so the bracket is the chance that at least one does, and the loss never exceeds the body loss $L_h = 20$~dB~\cite{bilgin19}. The density map therefore plays two roles in this project: it is the chance of blocking a link, and it is the weight of a cell's demand, because cells with more people have more users.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.92\textwidth]{diagrams/d_blockage.pdf}
+\caption[Side view of a link and the part a person can block]{Side view of a link. Only the part of the ray near the user is below head height. With $z_a = 2.0$~m this part is 60\% of the link; with $z_a = 3.0$~m it is still 30\%.}
+\label{fig:blockage}
+\end{figure}
+
+\section{Antenna model}
+Each AP uses a sector (``flat-top'') antenna. Inside its beam the gain is $G_{\max}$; outside it is negligible. Let $\Delta\phi$ be the angle between the AP's pointing direction and the direction of the user. Then
+\begin{equation}
+G_{\text{tx}}(\Delta\phi) = \begin{cases} G_{\max}(\theta_a), & \Delta\phi \le \theta_a / 2, \\ G_{\min} \approx 0, & \text{otherwise,} \end{cases}
+\qquad
+G_{\max}(\theta_a) = 30 + 10 \log_{10}\!\left(\frac{60^\circ}{\theta_a}\right)\ \text{dBi}.
+\label{eq:gain}
+\end{equation}
+A narrow beam concentrates the power and has more gain: 33.0~dBi at $30^\circ$, 30~dBi at $60^\circ$ and 27.0~dBi at $120^\circ$. This keeps the model fair: a wider beam covers more users, but each of them gets less power. A user directly below the AP is treated as inside the beam.
+
+\section{Received power, SINR and coverage}
+The received power of user $u$ from AP $a$ (in watts) is
+\begin{equation}
+P_{\text{rx}}^{(u,a)} = 10^{\big(P_{\text{tx}} + G_{\text{tx}} + G_{\text{rx}} - PL_{\text{LoS}} - L_{\text{dyn}} - 30\big)/10},
+\end{equation}
+with transmit power $P_{\text{tx}} = 20$~dBm and receive gain $G_{\text{rx}} = 0$~dBi. All APs share one channel, so the other APs interfere. A user is served by the AP with the strongest signal (best-server association), and its SINR is
+\begin{equation}
+\text{SINR}_u = \frac{P_{\text{rx}}^{(u,a^*)}}{N_0 + \sum_{b \ne a^*} P_{\text{rx}}^{(u,b)}},
+\end{equation}
+where $a^*$ is the serving AP and $N_0 = -64$~dBm is the noise power of a 10~GHz channel with a 10~dB noise figure. A cell is \emph{covered} if its SINR reaches $\text{SINR}_{\text{th}} = 5$~dB, which is enough for basic low-order modulation in THz studies~\cite{akyildiz14}. We report two coverage measures:
+\begin{equation}
+R_{\text{cell}} = \frac{\#\{\text{covered cells}\}}{\#\{\text{cells}\}}, \qquad
+R_{\text{density}} = \frac{\sum_{c\ \text{covered}} D_h(c)}{\sum_{c} D_h(c)} .
+\end{equation}
+$R_{\text{cell}}$ treats every cell the same, while $R_{\text{density}}$ counts the cells where people actually are. Unless stated otherwise, ``coverage'' in this report means the density-weighted coverage $R_{\text{density}}$, because it measures how many \emph{people} are served.
+
+\section{Problem formulation}
+Let $\mathbf{r} = (r_1, \dots, r_n)$ be the current configuration of the $n = 14$ APs, where each $r_i = (x_i, y_i, z_i, \phi_i, \theta_i)$. When a new density map $D_h$ arrives, we want a new configuration $\mathbf{r}'$ that:
+\begin{enumerate}
+\item covers at least 90\% of the people: $R_{\text{density}}(\mathbf{r}', D_h) \ge 0.9$;
+\item moves the APs as little as possible: small $\sum_i \lVert r_i - r'_{\sigma(i)} \rVert$, where $\sigma$ says which AP takes which new position;
+\item uses the cheapest kind of change that is enough: beams before heights, heights before horizontal moves;
+\item respects the hardware limits: heights in $\{2.0, 2.2, \dots, 3.0\}$~m, azimuths in steps of $45^\circ$, beamwidths in $\{30^\circ, 45^\circ, 60^\circ, 75^\circ, 90^\circ, 120^\circ\}$, positions on the ceiling ($x \in [0.25, 31.75]$~m, $y \in [0.25, 19.75]$~m), and APs not closer than $d_{\min} = 3$~m to each other.
+\end{enumerate}
+
+\begin{keybox}[Why this is hard]
+With 14 APs and five settings each, the search space has 70 dimensions, mixing continuous positions with discrete heights, angles and beamwidths. Coverage is a step function of the SINR, and every AP interferes with every other one, so the problem is non-convex and has many local optima. Solving it exactly, like the MILP does, takes far too long to repeat every time the crowd changes. We therefore use a fast, restricted search (Chapter~\ref{ch:method}).
+\end{keybox}

@@ -1,0 +1,15 @@
+% Why only one AP can cover a cell (slide illustration).
+\begin{tikzpicture}[node distance=6mm and 10mm]
+\node[bxg, text width=20mm] (a) {AP $a$\\signal $S_a$};
+\node[bxg, right=40mm of a, text width=20mm] (b) {AP $b$\\signal $S_b$};
+\node[term, below=18mm of $(a)!0.5!(b)$, text width=24mm] (c) {user cell $c$};
+\draw[ar] (a) -- (c);
+\draw[ar] (b) -- (c);
+\node[bx, below=10mm of c, xshift=-34mm, text width=50mm] (ca) {$a$ covers $c$:\\ $S_a \ge \gamma(N_0 + S_b) > S_b$};
+\node[bx, below=10mm of c, xshift=34mm, text width=50mm] (cb) {$b$ covers $c$:\\ $S_b \ge \gamma(N_0 + S_a) > S_a$};
+\node[bxd, below=10mm of $(ca)!0.5!(cb)$, text width=96mm] (x) {Both cannot hold when $\gamma\!\ge\!1$ (0~dB).\\ At most one AP can cover $c$, and it is the strongest.};
+\draw[ard] (c) -- (ca);
+\draw[ard] (c) -- (cb);
+\draw[ar] (ca) -- (x);
+\draw[ar] (cb) -- (x);
+\end{tikzpicture}

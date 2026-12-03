@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+pydantic
+numpy
+matplotlib
+scipy
+numba
+tk
+pytest
+# Optional: pulp is needed only to run the MILP baseline in ../baseline/milp_code (pip install pulp)
+# Optional: python-pptx is needed only to rebuild the slides (../presentation_src/build_deck.py)
