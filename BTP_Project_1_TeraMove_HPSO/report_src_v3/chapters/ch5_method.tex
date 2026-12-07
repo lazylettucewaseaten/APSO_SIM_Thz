@@ -1,0 +1,185 @@
+\chapter{The TeraMove Framework}
+\label{ch:method}
+
+\section{Overview}
+TeraMove treats AP deployment as a continuous process instead of a one-time decision (Figure~\ref{fig:overview}). The MILP baseline gives the initial layout, which is installed (``commissioned''). From then on, every time the human-density map is updated, TeraMove checks the coverage. If at least 90\% of the people are covered, nothing changes. Otherwise TeraMove runs a four-tier cascade that tries cheaper changes first and stops at the first tier that meets the target. If the chosen tier moves the APs, a Hungarian assignment decides which AP goes where, and actuators (ceiling rails and lifts) carry out the move.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{diagrams/d_overview.pdf}
+\caption{The TeraMove control loop.}
+\label{fig:overview}
+\end{figure}
+
+\section{Context acquisition}
+In a real deployment the density map comes from 3D LiDAR sensors on the ceiling. Background subtraction removes walls and furniture, and the number of remaining (moving) points $N_{\text{dyn}}(c)$ is counted in the vertical column above each cell $c$:
+\begin{equation}
+D_h(c) = \min\!\left(1, \frac{N_{\text{dyn}}(c)}{N_{\max}}\right),
+\end{equation}
+where $N_{\max}$ is the typical number of points returned by one person. In our evaluation the same map is produced by a synthetic crowd model (Section~\ref{sec:crowd}), so the results do not depend on a particular sensor.
+
+\section{The four-tier cascade}
+\label{sec:cascade}
+Moving an AP interrupts its users, takes time and energy and wears the mechanics. TeraMove therefore unlocks more degrees of freedom only when the simpler ones are not enough (Figure~\ref{fig:ladder}):
+\begin{description}[font=\normalfont\bfseries,leftmargin=1.5em,style=nextline]
+\item[Tier 1. Check.] If the density-weighted coverage of the current layout is at least 90\%, nothing is done. This avoids needless computation and movement.
+\item[Tier 2. Beam steering.] Only the azimuth $\phi_a$ and the beamwidth $\theta_a$ of each AP may change. These are electronic adjustments and no AP moves, but a link that is blocked by a person stays blocked, and a wider beam has less gain.
+\item[Tier 3. Height adjustment.] The mounting height $z_a \in [2.0, 3.0]$~m may also change. This needs a small vertical move and takes seconds. A higher AP shortens the part of the link below head height (Figure~\ref{fig:blockage}), but people close to the user still block it, and the 3~m ceiling limits the gain.
+\item[Tier 4. Full 3D repositioning.] As a last resort the horizontal position $(x_a, y_a)$ is also unlocked, and the APs can be moved anywhere on the ceiling rails.
+\end{description}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{diagrams/d_ladder.pdf}
+\caption[The four tiers as a ladder of cost]{The four tiers as a ladder. Each step unlocks more freedom at a higher cost (typical movement and time).}
+\label{fig:ladder}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[height=0.8\textheight]{diagrams/d_cascade.pdf}
+\caption{Flowchart of the four-tier cascade.}
+\label{fig:cascade}
+\end{figure}
+
+Algorithm~\ref{alg:cascade} gives the cascade in pseudocode and Figure~\ref{fig:cascade} as a flowchart. Each tier starts from the result of the previous one and includes it in its swarm, so a tier never returns a layout worse than its input.
+
+\begin{algobox}{1: TeraMove four-tier cascade\label{alg:cascade}}
+\begin{pseudo}
+\PI{0} \KW{Input:} current layout $\mathbf{r}$, density map $D_h$, target $\tau = 0.9$
+\PI{0} \KW{if} $R_{\text{density}}(\mathbf{r}, D_h) \ge \tau$ \KW{then return} $\mathbf{r}$ \CM{Tier 1: no action}
+\PI{0} $\mathbf{r}^{(1)} \gets \mathbf{r}$
+\PI{0} \KW{for} $k = 2, 3, 4$ \KW{do}
+\PI{1} $\mathcal{F}_k \gets$ dimensions unlocked by tier $k$ \CM{$\{\phi,\theta\}$, then $+z$, then $+x,y$}
+\PI{1} $\mathbf{r}' \gets \textsc{TieredPSO}(\mathbf{r}^{(k-1)}, D_h, \mathcal{F}_k)$ \CM{Algorithm 2}
+\PI{1} \KW{if} $k \ge 3$ \KW{then} $\mathbf{r}' \gets \textsc{HungarianMatch}(\mathbf{r}, \mathbf{r}')$ \CM{Algorithm 4}
+\PI{1} $\mathbf{r}^{(k)} \gets \mathbf{r}'$
+\PI{1} \KW{if} $R_{\text{density}}(\mathbf{r}^{(k)}, D_h) \ge \tau$ \KW{then return} $\mathbf{r}^{(k)}$
+\PI{0} \KW{end for}
+\PI{0} \KW{return} $\mathbf{r}^{(4)}$ \CM{best effort if even Tier 4 misses the target}
+\end{pseudo}
+\end{algobox}
+
+\section{Tier-constrained particle swarm optimization (HPSO)}
+\label{sec:pso}
+All three active tiers use the same PSO engine. A particle encodes the full configuration of all APs, five numbers per AP. A tier is expressed by locking dimensions. The velocity of a locked dimension is set to zero, so the particle cannot change it (Figure~\ref{fig:particle}). This is why we call the method hierarchical or tier-constrained PSO (HPSO).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{diagrams/d_particle.pdf}
+\caption{Encoding of a particle and the dimensions each tier may change.}
+\label{fig:particle}
+\end{figure}
+
+\subsection{Update rule}
+Each particle $i$ updates its velocity and position as in standard PSO~\cite{kennedy95,shi98}:
+\begin{equation}
+v_i^{(t+1)} = w\, v_i^{(t)} + c_1 r_1 \big(p_i^{\text{best}} - x_i^{(t)}\big) + c_2 r_2 \big(g^{\text{best}} - x_i^{(t)}\big), \qquad x_i^{(t+1)} = x_i^{(t)} + v_i^{(t+1)}.
+\end{equation}
+The inertia weight $w$ falls linearly from 0.9 to 0.4 during the run, so the swarm first explores and later refines. We use $c_1 = c_2 = 1.5$, a swarm of $S = 50$ particles and $T = 20$ iterations per tier. Velocities are clamped, and after each move the heights, azimuths and beamwidths are rounded to their allowed values.
+
+\subsection{Fitness function}
+Every particle is scored with a composite fitness:
+\begin{equation}
+F = w_c\, R_{\text{cell}} + w_d\, R_{\text{density}} + B - \beta\, M - \gamma\, C_p .
+\label{eq:fitness}
+\end{equation}
+The first two terms reward coverage of cells and of people ($w_c = 0.4$, $w_d = 0.6$). The bonus $B = 0.5$ is added when $R_{\text{density}} \ge 0.9$, so the swarm strongly prefers layouts that meet the target. The movement penalty $M$ is the average distance moved by an AP, normalised by the diagonal of the building:
+\begin{equation}
+M = \frac{1}{n \sqrt{L^2 + W^2 + H^2}} \sum_{i=1}^{n} \lVert r_i - r_i^{\text{prev}} \rVert,
+\end{equation}
+weighted by $\beta = 0.25$. The clustering penalty $C_p$, weighted by $\gamma = 0.3$, stops APs from crowding together, which would waste them and raise interference:
+\begin{equation}
+C_p = \frac{1}{n(n-1)} \sum_{i} \sum_{j \ne i} \max\!\left(0,\ 1 - \frac{\lVert r_i - r_j \rVert_{2D}}{d_{\min}}\right), \qquad d_{\min} = 3~\text{m}.
+\end{equation}
+
+\subsection{Initial swarm}
+One particle always starts at the current configuration, which guarantees that a tier never makes things worse. In Tier~4, one third of the swarm starts within $\pm 2$~m of the current APs (to favour small moves), one particle starts from the crowd-aware greedy layout of Section~\ref{sec:greedy}, and the rest start at random positions on the floor.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[height=0.52\textheight]{diagrams/d_pso.pdf}
+\caption{One tier of the tier-constrained PSO.}
+\label{fig:pso}
+\end{figure}
+
+\begin{algobox}{2: Tier-constrained PSO for tier $k$\label{alg:pso}}
+\begin{pseudo}
+\PI{0} \KW{Input:} start layout $\mathbf{r}^0$, density $D_h$, unlocked dimensions $\mathcal{F}_k$, swarm size $S$, iterations $T$
+\PI{0} create $S$ particles: one at $\mathbf{r}^0$. For Tier 4 also one greedy seed, $S/3$ near $\mathbf{r}^0$, rest random
+\PI{0} evaluate $F$ for every particle. Set $p_i^{\text{best}}$ and $g^{\text{best}}$
+\PI{0} \KW{for} $t = 1, \dots, T$ \KW{do}
+\PI{1} $w \gets 0.9 - 0.5\, t / T$ \CM{linearly decreasing inertia}
+\PI{1} \KW{for} each particle $i$ \KW{do}
+\PI{2} update velocity $v_i$. Set $v_{i,d} \gets 0$ for every locked dimension $d \notin \mathcal{F}_k$
+\PI{2} clamp $v_i$; $x_i \gets x_i + v_i$. Keep positions inside the floor
+\PI{2} round $z, \phi, \theta$ to the candidate values
+\PI{2} evaluate $F(x_i)$ with Eq.~(\ref{eq:fitness}). Update $p_i^{\text{best}}$ and $g^{\text{best}}$
+\PI{1} \KW{end for}
+\PI{0} \KW{end for}
+\PI{0} \KW{return} $g^{\text{best}}$
+\end{pseudo}
+\end{algobox}
+
+\section{Crowd-aware greedy seed}
+\label{sec:greedy}
+A random swarm rarely finds a good full-floor layout in 20 iterations, because the search space is very large. We therefore give Tier~4 one well-informed starting point. The greedy layout adds APs one at a time. The candidates are every cell centre, three heights (2.0, 2.6 and 3.0~m), all eight azimuths and three beamwidths ($60^\circ$, $90^\circ$, $120^\circ$). At each step the candidate that adds the most density-weighted coverage is kept, until there are as many APs as before (Figure~\ref{fig:greedy}). The Hungarian step then matches the greedy positions to the current APs. The greedy layout is only a seed. The swarm is free to improve on it or to ignore it.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[height=0.42\textheight]{diagrams/d_greedy.pdf}
+\caption{Building the crowd-aware greedy seed.}
+\label{fig:greedy}
+\end{figure}
+
+\begin{algobox}{3: Crowd-aware greedy seed\label{alg:greedy}}
+\begin{pseudo}
+\PI{0} \KW{Input:} density $D_h$, number of APs $n$, candidate set $\mathcal{K}$
+\PI{0} precompute the received power of every candidate at every cell
+\PI{0} $\mathcal{L} \gets \emptyset$
+\PI{0} \KW{while} $|\mathcal{L}| < n$ \KW{do}
+\PI{1} $k^* \gets \arg\max_{k \in \mathcal{K}} \big[ R_{\text{density}}(\mathcal{L} \cup \{k\}) - R_{\text{density}}(\mathcal{L}) \big]$
+\PI{1} $\mathcal{L} \gets \mathcal{L} \cup \{k^*\}$
+\PI{0} \KW{end while}
+\PI{0} \KW{return} \textsc{HungarianMatch}(current layout, $\mathcal{L}$)
+\end{pseudo}
+\end{algobox}
+
+\section{Displacement minimisation with the Hungarian algorithm}
+\label{sec:hungarian}
+Tiers 3 and 4 return a set of new AP configurations but not which physical AP should take which one. Let $r_1, \dots, r_n$ be the current positions and $r'_1, \dots, r'_n$ the new ones. The Hungarian algorithm~\cite{kuhn55} finds the assignment $\sigma^*$ with the least total 3D travel:
+\begin{equation}
+\sigma^* = \arg\min_{\sigma} \sum_{i=1}^{n} \lVert r_i - r'_{\sigma(i)} \rVert .
+\end{equation}
+Because the coverage of a layout does not depend on which AP stands where, this step never changes the coverage. It only reduces the movement (Figure~\ref{fig:hung}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{diagrams/d_hungarian.pdf}
+\caption{Hungarian matching of current AP positions to new positions.}
+\label{fig:hung}
+\end{figure}
+
+\begin{algobox}{4: Hungarian matching of APs\label{alg:hung}}
+\begin{pseudo}
+\PI{0} \KW{Input:} current positions $r_1..r_n$, new configurations $r'_1..r'_n$
+\PI{0} build cost matrix $C_{ij} \gets \lVert r_i - r'_j \rVert$ \CM{3D distance}
+\PI{0} $\sigma^* \gets$ \textsc{LinearSumAssignment}$(C)$ \CM{Hungarian method}
+\PI{0} \KW{for} $i = 1..n$ \KW{do} AP $i$ takes configuration $r'_{\sigma^*(i)}$
+\PI{0} \KW{return} reordered layout and total displacement $\sum_i C_{i\sigma^*(i)}$
+\end{pseudo}
+\end{algobox}
+
+\section{User association}
+All coverage values assume best-server re-association: after every change, each user connects to the AP with the strongest signal for the current crowd. This evaluation-time association is separate from the design-time association $Y_{u,a}$ of the MILP. In Section~\ref{ch:results} we also evaluate a static layout that keeps the MILP association, to check whether re-association alone could recover the lost coverage.
+
+\section{Methods used for comparison}
+To show that the benefit comes from the tiered design and not from simply running a strong optimizer, we compare TeraMove with:
+\begin{itemize}
+\item \textbf{Static layout:} the commissioned layout with its design-time association, no adaptation.
+\item \textbf{Static + re-association:} the same layout, but each user picks the strongest AP.
+\item \textbf{Re-association + Tier 2 only:} beam steering without any movement.
+\item \textbf{Standard (flat) PSO:} the same fitness, including the movement penalty, but all 70 dimensions are free from the start, there are no tiers and no greedy seed. It gets $3T$ iterations, the same worst-case budget as Tiers 2 to 4.
+\item \textbf{Genetic algorithm (GA):} a population-based method with the same fitness and budget, with binary tournament selection, BLX-$\alpha$ crossover and Gaussian mutation, to check that the result is not specific to PSO.
+\item \textbf{Nearest-neighbour matching:} each AP in turn takes the nearest still-free new position, used to measure the saving of the Hungarian step.
+\end{itemize}

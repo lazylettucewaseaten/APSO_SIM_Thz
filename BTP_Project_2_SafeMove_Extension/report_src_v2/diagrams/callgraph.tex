@@ -1,0 +1,20 @@
+% Who calls whom in one SafeMove event.
+\begin{tikzpicture}[node distance=4mm and 8mm, every node/.style={font=\footnotesize}]
+\node[bxg, text width=40mm] (base) {TeraMove: \texttt{commissioned()}, \texttt{apso\_optimize()}, \texttt{hungarian\_reassign()} $\rightarrow L_0, L_1$, crowd};
+\node[bx, below=of base, text width=40mm] (ev) {\texttt{run.event($L_0$, $L_1$, crowd)}};
+\node[bxd, right=12mm of base, text width=46mm] (g) {\texttt{power.gain\_matrix()}, \texttt{serve()}, \texttt{jps()}};
+\node[bxd, below=of g, text width=46mm] (sch) {\texttt{transition.parallel / sequential / waves / earliest\_safe()}};
+\node[bxd, below=of sch, text width=46mm] (sim) {\texttt{transition.simulate(..., smart, rate=MoveRates)}};
+\node[bxd, below=of sim, text width=46mm] (thr) {\texttt{throughput.snapshot / sweeps / assoc\_check()}};
+\node[bx, below=8mm of ev, text width=40mm] (json) {\texttt{results/<exp>.json}};
+\node[bx, below=of json, text width=40mm] (ma) {\texttt{make\_assets.py}: \texttt{energy.event\_energy()}, statistics, figures};
+\node[bx, right=12mm of ma, text width=46mm] (mp) {\texttt{make\_paper.py}: \texttt{paper/numbers.tex}, paper figures};
+\draw[ar] (base) -- (ev);
+\draw[ar] (ev.east) -- ++(4mm,0) |- (g.west);
+\draw[ar] (ev.east) -- ++(4mm,0) |- (sch.west);
+\draw[ar] (ev.east) -- ++(4mm,0) |- (sim.west);
+\draw[ar] (ev.east) -- ++(4mm,0) |- (thr.west);
+\draw[ar] (ev) -- (json);
+\draw[ar] (json) -- (ma);
+\draw[ar] (ma) -- (mp);
+\end{tikzpicture}

@@ -28,8 +28,8 @@ d.notes(s, "Good morning. We present SafeMove, our B.Tech project. It extends Te
 s = d.slide("Outline", "Contents")
 items = [("I", "Problem", "why crowds break THz links"), ("II", "Baseline", "MILP placement and TeraMove"),
          ("III", "Related work", "what exists, what is missing"), ("IV", "Formulation", "model and three problems"),
-         ("V", "Methods", "TeraMove-H, proof, RA-JPS, ESS"), ("VI", "Simulation", "setup and experiments"),
-         ("VII", "Results", "association, power, safe moves"), ("VIII", "Conclusion", "limits and next steps")]
+         ("V", "Methods", "TeraMove-H, proof, RA-JPS, ESS"), ("VI", "Results", "association, power, safe moves"),
+         ("VII", "Conclusion", "limits and next steps")]
 for i, (num, t, sub) in enumerate(items):
     col, row = i // 4, i % 4
     x, y = 0.9 + col * 6.1, 1.95 + row * 1.15
@@ -37,7 +37,7 @@ for i, (num, t, sub) in enumerate(items):
     d.text(s, x + 1.0, y + 0.02, 4.8, 0.5, t, 24)
     d.text(s, x + 1.0, y + 0.5, 4.8, 0.4, sub, 15, DGREY, italic=True)
 d.notes(s, "The talk follows the order of the work: the problem, the baseline we build on, related work, "
-           "the formulation, our methods in two stages, the simulation setup, the results and the conclusions.")
+           "the formulation, our methods in two stages, the results and the conclusions.")
 
 # ------------------------------------------------------------------ 3 problem
 s = d.slide("People block THz links", "I · Problem")
@@ -95,7 +95,7 @@ rows = [["Work", "Idea", "Blockage", "Moves", "Assoc.", "Power", "In move"],
 d.table(s, rows, 0.7, 1.8, 11.9, 4.2, col_w=[2.8, 3.9, 1.05, 1.05, 1.05, 1.0, 1.05], size=15, bold_rows=(8,))
 d.note_box(s, "No earlier work schedules THz AP moves to protect service, together with association and power.",
            0.7, 6.15, 11.9, 0.68, size=17)
-d.credit(s, "Full references: last slides and Chapter 3 of the report")
+d.credit(s, "Full references: Chapter 3 of the report")
 d.notes(s, "Earlier work treats blockage, movable platforms, association and power control separately, and "
            "judges movable platforms by where they end up. None looks at the service while the APs travel.")
 
@@ -144,7 +144,7 @@ d.notes(s, "We state three problems. P1 chooses association, power and layout to
 s = d.slide("Proposed system", "V · Methods")
 d.image(s, D / "pipeline.png", 0.9, 1.7, 11.5, 5.1)
 d.notes(s, "Here is the whole pipeline. Stage A, TeraMove-H, tries electronic steps first: re-association with "
-           "PACE, sleep and power control, then beams. Only if they fail do APs move. Stage B, SafeMove, then "
+           "PACE (price-guided association with certified ejection chains), sleep and power control, then beams. Only if they fail do APs move. Stage B, SafeMove, then "
            "decides when each AP starts, which beam it uses on the way, and how much power every AP uses.")
 
 # ------------------------------------------------------------------ 12 escalation
@@ -159,13 +159,15 @@ d.notes(s, "TeraMove-H adds four Wi-Fi APs and an escalation ladder. It re-assoc
 # ------------------------------------------------------------------ 13 PACE + power
 s = d.slide("Association (PACE) and minimum power", "V · Methods")
 d.image(s, D / "pace.png", 0.7, 1.7, 7.4, 3.2)
+d.text(s, 8.4, 1.75, 4.3, 0.9, "PACE: Price-guided Association with Certified Ejection chains", 17, DGREY, italic=True)
 d.bullets(s, ["Airtime prices make busy APs expensive",
               "Bound below n + 1 users proves optimality",
-              "Yates power: lowest powers, no user lost"], 8.4, 1.9, 4.3, 3.2, size=18)
+              "Yates power: lowest powers, no user lost"], 8.4, 2.85, 4.3, 2.3, size=18)
 d.text(s, 0.7, 5.25, 11.9, 0.5, "airtime of user on AP  =  demanded rate ÷ link rate;   each AP's airtime ≤ 1", 19, DGREY, italic=True)
 d.text(s, 0.7, 5.8, 11.9, 0.5, "new power  =  max over its users of  target × (noise + interference) ÷ gain", 19, DGREY, italic=True)
 d.credit(s, "Methods: Yates, IEEE JSAC 1995; Yagiura et al., INFORMS J. Comput. 2004")
-d.notes(s, "Association with airtime budgets is a generalized assignment problem. PACE starts from a greedy answer, "
+d.notes(s, "Association with airtime budgets is a generalized assignment problem. PACE, price-guided "
+           "association with certified ejection chains, starts from a greedy answer, "
            "improves it with ejection chains, and uses airtime prices to compute an upper bound that can prove "
            "the answer optimal. Then a Yates iteration finds the smallest powers that keep every served user.")
 
@@ -210,23 +212,8 @@ d.notes(s, "ESS asks each AP: if you leave now, does coverage stay at its starti
            "move? If yes it leaves; if not, it waits for another AP to arrive and asks again. If no AP fits, "
            "the one with the smallest dip is forced.")
 
-# ------------------------------------------------------------------ 18 setup
-s = d.slide("Simulation setup", "VI · Simulation")
-rows = [["", "Stage A: TeraMove-H", "Stage B: SafeMove"],
-        ["Simulator", "refined model, people as bodies", "TeraMove simulator, unchanged"],
-        ["Crowd", "120 people, 6 clusters", "9 clusters (3 to 12)"],
-        ["Demand", "1 Gb/s per user (0.1 to 2)", "50 users, 5 Gb/s floor"],
-        ["Experiments", "6 experiments, 30 seeds", "240 moves: Tiers, Temporal, Density"],
-        ["Run time", "about 1.4 h on 22 cores", "about 25 min"]]
-d.table(s, rows, 0.7, 1.8, 11.9, 3.3, col_w=[2.4, 4.75, 4.75], size=17)
-d.stat(s, 0.7, 5.3, 3.8, 1.5, "67", "automated tests pass")
-d.stat(s, 4.75, 5.3, 3.8, 1.5, "≈ 6,000", "lines of new Python")
-d.stat(s, 8.8, 5.3, 3.8, 1.5, "2 papers", "TeraMove-H and SafeMove", dark=True)
-d.notes(s, "Both stages share the floor, the 14 MILP sites and the 300 gigahertz channel. Every result is a mean "
-           "over independent seeds with 95 percent confidence intervals and paired Wilcoxon tests.")
-
 # ------------------------------------------------------------------ 19 results A main
-s = d.slide("Electronic steps first, then movement", "VII · Results")
+s = d.slide("Electronic steps first, then movement", "VI · Results")
 d.image(s, C / "slide_h_main.png", 0.7, 1.75, 8.3, 3.9)
 d.stat(s, 9.3, 1.8, 3.3, 1.45, "84.4%", "users served, TeraMove-H", dark=True)
 d.stat(s, 9.3, 3.4, 3.3, 1.45, "44.8%", "static network")
@@ -238,7 +225,7 @@ d.notes(s, "At one gigabit per user, TeraMove-H serves 84.4 percent of users, ag
            "losing a single served user.")
 
 # ------------------------------------------------------------------ 20 results A assoc
-s = d.slide("PACE finds the optimal association", "VII · Results")
+s = d.slide("PACE finds the optimal association", "VI · Results")
 d.image(s, C / "h_assoc.png", 0.7, 1.75, 7.8, 4.9)
 d.stat(s, 8.9, 1.8, 3.7, 1.5, "99.4%", "PACE optimal (greedy 84.1%)", dark=True)
 d.stat(s, 8.9, 3.45, 3.7, 1.5, "82.3%", "proved optimal by its bound")
@@ -248,7 +235,7 @@ d.notes(s, "On 1800 instances, PACE matches the exact optimum in 99.4 percent, t
            "serves fewer users than the greedy and proves its own optimality in 82 percent, in under a millisecond.")
 
 # ------------------------------------------------------------------ 21 results A regime
-s = d.slide("When must APs move?", "VII · Results")
+s = d.slide("When must APs move?", "VI · Results")
 d.image(s, C / "h_regime.png", 0.7, 1.75, 7.6, 4.9)
 d.stat(s, 8.7, 1.8, 3.9, 1.5, "80%", "solved without moving at 0.1 Gb/s", dark=True)
 d.stat(s, 8.7, 3.45, 3.9, 1.5, "0%", "solved without moving at 2 Gb/s")
@@ -258,7 +245,7 @@ d.notes(s, "At low demand Wi-Fi absorbs blocked users, and 80 percent of crowd c
            "bound proves in 98.7 percent of cases that no association could have reached the target.")
 
 # ------------------------------------------------------------------ 22 results B coverage
-s = d.slide("All at once: coverage first drops", "VII · Results")
+s = d.slide("All at once: coverage first drops", "VI · Results")
 d.image(s, C / "move_coverage.png", 0.7, 1.75, 7.6, 4.9)
 d.stat(s, 8.7, 1.8, 3.9, 1.5, "96% → 1%", "moves with a coverage dip", dark=True)
 d.stat(s, 8.7, 3.45, 3.9, 1.5, "25.3 → 40.8%", "lowest coverage in a move")
@@ -269,7 +256,7 @@ d.notes(s, "When all APs leave at once, each AP stops serving its old users befo
            "of all 240 moves, and the move takes only 4 percent longer.")
 
 # ------------------------------------------------------------------ 23 results B schedules
-s = d.slide("Safe and fast, not safe or fast", "VII · Results")
+s = d.slide("Safe and fast, not safe or fast", "VI · Results")
 d.image(s, C / "slide_schedules.png", 0.7, 1.9, 7.6, 4.7)
 d.stat(s, 8.6, 1.8, 4.0, 1.5, "−18.5%", "outage vs all at once", dark=True)
 d.stat(s, 8.6, 3.45, 4.0, 1.5, "−15.1%", "data lost in the move")
@@ -279,7 +266,7 @@ d.notes(s, "Moving one AP at a time or in waves keeps coverage but makes users w
            "of moving all APs at once.")
 
 # ------------------------------------------------------------------ 24 results B power
-s = d.slide("Same power saving, a third of the slowdown", "VII · Results")
+s = d.slide("Same power saving, a third of the slowdown", "VI · Results")
 d.image(s, C / "power_front.png", 0.7, 1.75, 7.4, 4.9)
 d.stat(s, 8.5, 1.8, 4.1, 1.5, "25.1% / 3.1%", "RA-JPS: power saved / rate lost", dark=True)
 d.stat(s, 8.5, 3.45, 4.1, 1.5, "25.6% / 8.8%", "uniform 3 dB margin")
@@ -289,7 +276,7 @@ d.notes(s, "A uniform margin keeps everyone covered but slows strong users down.
            "the schedule, so SafeMove keeps every user's full rate while APs travel.")
 
 # ------------------------------------------------------------------ 25 results B energy
-s = d.slide("Energy, handovers and crowd size", "VII · Results")
+s = d.slide("Energy, handovers and crowd size", "VI · Results")
 d.image(s, C / "slide_energy.png", 0.7, 1.9, 7.9, 4.8)
 d.stat(s, 9.0, 1.8, 3.6, 1.45, "−22.1%", "energy per delivered bit", dark=True)
 d.stat(s, 9.0, 3.4, 3.6, 1.45, "3.6 Gb", "handover cost vs 12.2 Tb outage")
@@ -300,7 +287,7 @@ d.notes(s, "Over a ten-minute crowd stay SafeMove uses 22 percent less energy pe
            "APs or bandwidth.")
 
 # ------------------------------------------------------------------ 26 limitations
-s = d.slide("Limitations and future work", "VIII · Conclusion")
+s = d.slide("Limitations and future work", "VII · Conclusion")
 d.text(s, 0.7, 1.8, 5.8, 0.5, "Limitations", 22, MGREY)
 d.bullets(s, ["Crowd frozen during a move", "Assumed 300 GHz power values",
               "Line of sight only, full buffers", "Two separate simulators"], 0.7, 2.25, 5.8, 4.3, size=19)
@@ -312,7 +299,7 @@ d.notes(s, "The main limits are a frozen crowd during the move, assumed hardware
            "robust search and a hardware prototype.")
 
 # ------------------------------------------------------------------ 27 conclusion
-s = d.slide("Conclusion", "VIII · Conclusion")
+s = d.slide("Conclusion", "VII · Conclusion")
 d.stat(s, 0.7, 1.85, 3.8, 1.7, "99.4%", "optimal association (PACE)")
 d.stat(s, 4.75, 1.85, 3.8, 1.7, "99%", "moves without a coverage dip", dark=True)
 d.stat(s, 8.8, 1.85, 3.8, 1.7, "−22.1%", "energy per bit")
@@ -322,23 +309,6 @@ d.bullets(s, ["Q1: electronic steps solve most low-demand changes",
 d.notes(s, "To conclude: try cheap knobs first, schedule the moves, and measure throughput, not only coverage. "
            "PACE solves association almost always optimally, ESS keeps users served during moves, and RA-JPS "
            "saves a quarter of the power for a small loss of rate.")
-
-# ------------------------------------------------------------------ 28 references
-s = d.slide("References", "References")
-refs = ["Bilgin, Ramezani, Akan, “Human blockage model for indoor THz communication,” IEEE ICC Workshops, 2019.",
-        "Petrov et al., “Interference and SINR in mmWave and THz systems with blocking,” IEEE TWC, 2017.",
-        "Kumar, Bhomia, Ranjan, Gupta, Baswade, “TeraMove: context-aware reconfiguration of indoor THz APs,” 2026.",
-        "Kennedy, Eberhart, “Particle swarm optimization,” IEEE ICNN, 1995.",
-        "Yates, “A framework for uplink power control in cellular radio systems,” IEEE JSAC, 1995.",
-        "Yagiura, Ibaraki, Glover, “An ejection chain approach for the GAP,” INFORMS J. Computing, 2004.",
-        "Ye et al., “User association for load balancing in HetNets,” IEEE TWC, 2013.",
-        "Wu, Safari, Haas, “Access point selection for hybrid Li-Fi and Wi-Fi networks,” IEEE TCOM, 2017.",
-        "Wang et al., “Sensor relocation in mobile sensor networks,” IEEE INFOCOM, 2005.",
-        "Feng, Mao, Jiang, “Base station ON-OFF switching in 5G,” IEEE Wireless Commun., 2017.",
-        "Kuhn, “The Hungarian method for the assignment problem,” Naval Res. Logist. Q., 1955.",
-        "Images: Wikimedia Commons (Larry D. Moore, CC BY 4.0; Daniel L. Lu, CC BY 4.0)."]
-d.text(s, 0.7, 1.8, 11.9, 5.0, refs, 14, DGREY, line=1.15)
-d.notes(s, "The full list of references is in the report and in the two papers.")
 
 # ------------------------------------------------------------------ 29 thank you
 s = d.closing("Thank you", "Questions and discussion",

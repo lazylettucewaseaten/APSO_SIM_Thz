@@ -1,0 +1,132 @@
+% btpbook.sty -- report layout for the B.Tech project reports.
+% Latin Modern Roman text and maths (the default LaTeX serif), black text and rules, unshaded boxes and tables.
+% Use with: \documentclass[11pt,a4paper,oneside,openany]{book}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{btpbook}[2026/12/05 BTP report style, IEEE look]
+
+% ---------- fonts (Times, as used by IEEE) ----------
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage{amsmath}
+\RequirePackage{amssymb}
+\RequirePackage{lmodern}
+\RequirePackage[protrusion=true,expansion=true]{microtype}
+
+% ---------- page ----------
+\RequirePackage[a4paper,top=27mm,bottom=27mm,inner=28mm,outer=25mm,headheight=14pt,headsep=9mm,footskip=12mm]{geometry}
+\linespread{1.12}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{0.3em}
+
+% ---------- colours ----------
+\RequirePackage[table]{xcolor}
+\RequirePackage{btpdiag}          % defines ieeeblue, ieeedark, ieeelight and the diagram styles
+\color{black}
+
+% ---------- general packages ----------
+\RequirePackage{graphicx}
+\RequirePackage{booktabs,array,tabularx,multirow}
+\RequirePackage{enumitem}
+\RequirePackage{caption,subcaption}
+\RequirePackage{float}
+\RequirePackage{textcomp}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{titlesec,titletoc}
+\RequirePackage{fancyhdr}
+\RequirePackage{emptypage}
+\RequirePackage[hidelinks,bookmarksnumbered]{hyperref}
+\RequirePackage{upquote}
+\RequirePackage{listings}
+
+\setlist{itemsep=0.2em,topsep=0.4em,leftmargin=1.6em}
+\setlist[itemize]{label={\textbullet}}
+
+% ---------- names ----------
+\renewcommand{\chaptername}{Section}
+\renewcommand{\bibname}{References}
+\renewcommand{\figurename}{Fig.}
+\renewcommand{\tablename}{Table}
+
+% ---------- headings ----------
+% Sections (\chapter) follow on the same page instead of opening a new page.
+\RequirePackage{needspace}
+\titleclass{\chapter}{straight}
+\titleformat{\chapter}[display]
+  {\normalfont\color{black}}
+  {{\large\bfseries\MakeUppercase{\chaptertitlename}\ \thechapter}}
+  {3mm}
+  {\fontsize{24}{29}\selectfont\bfseries\raggedright}
+  [{\vspace{2mm}\titlerule[0.8pt]}]
+\titleformat{name=\chapter,numberless}[display]
+  {\normalfont\color{black}}{}{0pt}{\fontsize{24}{29}\selectfont\bfseries\raggedright}[{\vspace{2mm}\titlerule[0.8pt]}]
+\titlespacing*{\chapter}{0pt}{10mm}{7mm}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.4em}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{1}
+
+% ---------- table of contents ----------
+\titlecontents{chapter}[2.4em]{\addvspace{0.7em}\large\bfseries}
+  {\contentslabel[\thecontentslabel]{2.4em}}{\hspace*{-2.4em}}
+  {\hfill\contentspage}
+\titlecontents{section}[4.8em]{\normalsize}
+  {\contentslabel[\thecontentslabel]{2.4em}}{}
+  {\titlerule*[0.7pc]{.}\contentspage}
+
+% ---------- running heads ----------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection\quad #1}}
+\fancyhead[L]{\small\nouppercase{\leftmark}}
+\fancyhead[R]{\small\thepage}
+\fancyfoot[C]{\footnotesize\btpfooter}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+\newcommand{\btpfooter}{}
+\newcommand{\setbtpfooter}[1]{\renewcommand{\btpfooter}{#1}}
+
+% ---------- captions ----------
+\captionsetup{font={small},labelfont={bf},labelsep=period,justification=justified,singlelinecheck=true,skip=6pt}
+\captionsetup[table]{position=top}
+
+% ---------- tables ----------
+\renewcommand{\arraystretch}{1.2}
+\newcommand{\thead}[1]{\textbf{#1}}
+\newcommand{\hrow}{}
+
+% ---------- boxes ----------
+\newenvironment{keybox}[1][]{\par}{\par}   % kept for compatibility, renders as plain text
+\newtcolorbox{algobox}[1]{enhanced,colback=white,colframe=black,boxrule=0pt,arc=0pt,
+  left=4pt,right=4pt,top=3pt,bottom=4pt,toprule=0.8pt,bottomrule=0.8pt,leftrule=0pt,rightrule=0pt,
+  fonttitle=\normalsize,coltitle=black,colbacktitle=white,title={\textbf{Algorithm}\enspace #1},
+  titlerule=0.4pt,titlerule style=black}
+
+% ---------- simple pseudocode ----------
+\newcounter{pline}
+\newenvironment{pseudo}{\setcounter{pline}{0}\small\begin{list}{}{\setlength{\leftmargin}{2.0em}\setlength{\labelwidth}{1.4em}\setlength{\labelsep}{0.6em}\setlength{\itemsep}{0.05em}\setlength{\parsep}{0pt}\setlength{\topsep}{0.2em}}}{\end{list}}
+\newcommand{\PI}[1]{\stepcounter{pline}\item[{\footnotesize\arabic{pline}:}]\hspace*{#1\dimexpr 1.4em\relax}}
+\newcommand{\KW}[1]{\textbf{#1}}
+\newcommand{\CM}[1]{\hfill{\footnotesize // #1}}
+
+% ---------- code listings ----------
+\lstset{basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,frame=lines,framerule=0.4pt,rulecolor=\color{black},xleftmargin=1em,framexleftmargin=1em,commentstyle=\color{black},keywordstyle=\bfseries,showstringspaces=false,breaklines=true}
+
+
+% ---------- compact layout ----------
+% Sections (\chapter) in the main matter follow on the same page instead of starting a new page,
+% and floats may fill more of a page, so that no large blank areas are left.
+\RequirePackage{etoolbox}
+\RequirePackage{needspace}
+\newcommand{\btpcompact}{}   % kept for compatibility, the compact layout is set by \titleclass below
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
+\endinput

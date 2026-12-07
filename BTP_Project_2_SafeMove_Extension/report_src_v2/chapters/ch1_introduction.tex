@@ -1,0 +1,51 @@
+\chapter{Introduction}\label{ch:intro}
+
+\section{Motivation}
+Sixth-generation (6G) wireless networks are expected to serve applications such as immersive extended reality, holographic calls and digital twins. These need tens to hundreds of gigabits per second per user. The terahertz (THz) band, from 0.1 to 10~THz, has the wide contiguous bandwidth that such rates need~\cite{akyildiz2014thz}. In this project we work at 300~GHz with a 10~GHz channel.
+
+THz signals, however, behave almost like light. The free-space loss is high, water vapour in the air absorbs part of the signal, and the links need narrow, highly directional beams with a clear line of sight (LoS). A single person who stands between the access point (AP) and the user can add 20~dB or more of loss~\cite{bilgin2019human,petrov2017interference}. Indoors, the people who use the network are also the main cause of blockage. When a crowd gathers in one part of a hall, the APs that were placed for an empty floor can lose most of their users.
+
+Our research group has studied this problem in two earlier steps. First, a mixed-integer linear program (MILP) chose the 3D positions, heights and beam directions of the APs for an empty building, using as few APs as possible~\cite{milp2026}. Second, the TeraMove project (Project~1 of this research line) made the layout react to the crowd~\cite{teramove2026}. When a sensed crowd lowers the coverage below 90\%, TeraMove first steers the beams, then changes AP heights and, as a last step, moves the APs on ceiling rails. The search is done by a tiered particle swarm optimizer (HPSO), and the Hungarian algorithm decides which AP goes to which new spot so that the total movement is small. TeraMove restores the coverage from 44.0\% to 99.0\% in dense crowds.
+
+TeraMove judges an adaptation by the layout it reaches. This leaves several practical questions open, and they are the starting point of this project:
+\begin{itemize}
+  \item Before any AP moves, can cheaper electronic steps such as connecting users to other APs, adding a Wi-Fi fallback, or lowering power solve the problem?
+  \item A Tier-4 move takes more than a minute at a rail speed of 0.2~m/s. What happens to the users while the APs travel?
+  \item Many APs are left idle by a crowd but still transmit at full power. How much power can be saved, and what does it cost in throughput?
+  \item Which AP should serve each user, and does a smarter association help?
+\end{itemize}
+
+\section{Problem Statement}
+Given an indoor THz network of movable APs, a crowd that blocks links, and the TeraMove placement method, we want to design control methods that
+\begin{enumerate}
+  \item serve as many users as possible at their demanded rate using electronic steps (association, sleep and power control) before moving any hardware;
+  \item when APs must move, keep the service during the move at least as good as before the move started;
+  \item use as little radio and motor energy as possible without losing coverage, and with a small, controlled loss of throughput.
+\end{enumerate}
+We study these goals in two stages that share one floor plan, one crowd model and one AP deployment. Stage~A (TeraMove-H) handles the hybrid THz and Wi-Fi network and the choice of association and power for a given crowd. Stage~B (SafeMove) handles the transition from the old layout to the new one, and the power of the network during and after the move.
+
+\section{Objectives}
+The objectives of the project were:
+\begin{enumerate}
+  \item To build a hybrid THz and Wi-Fi network model with discrete human bodies, airtime sharing and per-user rate demands, and to refine the physical model of the simulator.
+  \item To pose user association under airtime budgets as an optimization problem and to design a fast algorithm that finds, and can prove, the optimal association.
+  \item To add minimum-power control and sleep with a guarantee that no served user is lost.
+  \item To prove when the simple strongest-AP association is already optimal.
+  \item To design a move scheduler that keeps the coverage during a move at or above its value before the move, without making the move much longer.
+  \item To design a power control rule that saves energy with a small throughput loss, and to measure throughput, handovers and energy during and after every move.
+  \item To evaluate all methods against TeraMove and other baselines on the same crowds, with confidence intervals and paired statistical tests.
+\end{enumerate}
+
+\section{Contributions}
+The main contributions of this project are:
+\begin{itemize}
+  \item \textbf{TeraMove-H}, a hybrid THz/Wi-Fi extension of TeraMove with an escalation that tries re-association, then sleep and power control, then beam changes, and only then moves APs on per-room rails.
+  \item \textbf{PACE}, an association algorithm for the generalized assignment problem with airtime budgets. It uses slot cuts, Lagrangian airtime prices and ejection chains. It reaches the exact optimum in 99.4\% of 1800 test instances and certifies optimality in 82.3\% of them.
+  \item \textbf{A proof} that at an SINR threshold of 0~dB or more, the strongest-AP rule is the optimal and unique association for every layout and power vector in the single-channel THz model.
+  \item \textbf{RA-JPS}, a rate-aware joint power control and sleep method that keeps a share of every user's rate. It saves 25.1\% of the network power for a 3.1\% throughput loss.
+  \item \textbf{ESS with smart transit}, a move scheduler that keeps the coverage at or above its starting value in 99\% of 240 moves, with a move only 1.04 times as long as moving all APs at once.
+  \item A complete evaluation of coverage, throughput, handovers and energy, and an open, tested code base. About 6,000 lines of new Python code and 67 automated tests. The work is written up in two research papers.
+\end{itemize}
+
+\section{Organisation of the Report}
+Section~\ref{ch:background} gives the background on THz links and human blockage and summarizes the two baselines, the MILP placement and TeraMove. Section~\ref{ch:related} reviews related work. Section~\ref{ch:model} gives the system model and states the problems. Section~\ref{ch:methods} presents the proposed methods with flowcharts and pseudocode. Section~\ref{ch:impl} describes the implementation and the simulation set-up, and Section~\ref{ch:results} presents and discusses the results. Section~\ref{ch:conclusion} concludes the report.

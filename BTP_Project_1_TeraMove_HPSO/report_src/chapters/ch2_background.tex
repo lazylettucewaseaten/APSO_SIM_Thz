@@ -1,7 +1,7 @@
 \chapter{Background and Baseline}
 \label{ch:background}
 
-This chapter explains the few ideas needed to follow the rest of the report: how THz links behave, how people block them, how crowds can be sensed, and what the earlier MILP placement study (our baseline) does. It ends with a short description of the two classical algorithms that TeraMove builds on, particle swarm optimization and the Hungarian algorithm.
+This section explains the few ideas needed to follow the rest of the report. How THz links behave, how people block them, how crowds can be sensed, and what the earlier MILP placement study (our baseline) does. It ends with a short description of the two classical algorithms that TeraMove builds on, particle swarm optimization and the Hungarian algorithm.
 
 \section{THz communication in brief}
 The data rate of a link grows with its bandwidth. Today's Wi-Fi and 5G links use channels of tens to hundreds of megahertz. Millimetre-wave (mmWave) systems use up to a few gigahertz. The THz band can offer channels of 10~GHz or more, which is why it is attractive for very high data rates~\cite{akyildiz14,rappaport19}. We use a carrier of 300~GHz and a 10~GHz channel.
@@ -14,24 +14,24 @@ Three properties of THz waves matter for this project:
 \end{itemize}
 
 \section{Human blockage}
-Because THz links need line of sight, people are the main source of outages indoors. Measurements and models show that a human body in the path adds about 20~dB of loss~\cite{bilgin19}, and studies of THz networks with moving pedestrians show that the density of people strongly affects outage and SINR~\cite{petrov17}. What makes blockage hard is that it changes all the time: a layout that serves every user now may fail a few minutes later when people gather somewhere else.
+Because THz links need line of sight, people are the main source of outages indoors. Measurements and models show that a human body in the path adds about 20~dB of loss~\cite{bilgin19}, and studies of THz networks with moving pedestrians show that the density of people strongly affects outage and SINR~\cite{petrov17}. What makes blockage hard is that it changes all the time. A layout that serves every user now may fail a few minutes later when people gather somewhere else.
 
 \section{Sensing the crowd}
 To react to blockage, the network must know where people are. Cameras could do this, but they raise privacy concerns. 3D LiDAR sensors measure distances with laser pulses and produce a point cloud of the room without recording faces. Recent work has used 3D LiDAR to count and track people indoors~\cite{yoon20,romero17}. After the static background (walls and furniture) is removed, the remaining points belong to people and moving objects. Counting these points in each 1~m $\times$ 1~m column of the room gives a \emph{human-density map}, which is the only context TeraMove needs (Figure~\ref{fig:sensing}).
 
 \begin{figure}[h]
 \centering
-\begin{subfigure}{0.48\textwidth}\centering\includegraphics[width=\textwidth]{figures/lidar_pointcloud_grey.jpg}\caption{A 3D LiDAR point cloud.}\end{subfigure}\hfill
-\begin{subfigure}{0.44\textwidth}\centering\includegraphics[width=\textwidth]{figures/lidar_sensor_grey.jpg}\caption{Rotating 3D LiDAR sensors.}\end{subfigure}
+\begin{subfigure}{0.48\textwidth}\centering\includegraphics[width=\textwidth]{figures/lidar_pointcloud_color.jpg}\caption{A 3D LiDAR point cloud.}\end{subfigure}\hfill
+\begin{subfigure}{0.44\textwidth}\centering\includegraphics[width=\textwidth]{figures/lidar_sensor_color.jpg}\caption{Rotating 3D LiDAR sensors.}\end{subfigure}
 \par\medskip
 \includegraphics[width=0.98\textwidth]{diagrams/d_sensing.pdf}
-\caption[From LiDAR points to a human-density map]{From LiDAR points to a human-density map. Photos: (a) Daniel L.\ Lu, CC BY 4.0; (b) APJarvis, CC BY-SA 4.0; both via Wikimedia Commons.}
+\caption[From LiDAR points to a human-density map]{From LiDAR points to a human-density map. Photos: (a) Daniel L.\ Lu, CC BY 4.0; (b) APJarvis, CC BY-SA 4.0. Both via Wikimedia Commons.}
 \label{fig:sensing}
 \end{figure}
 
 \section{The baseline: MILP placement of THz APs}
 \label{sec:milp}
-This project is built on an earlier study that placed THz APs on the same floor with mixed-integer linear programming (MILP). The code of that study is included in this project folder under \texttt{baseline/milp\_code/}, and its write-up under \texttt{baseline/MILP\_baseline\_paper.pdf}. The MILP is the \emph{starting point} of TeraMove: it decides where the APs are installed, and TeraMove adapts them afterwards.
+This project is built on an earlier study that placed THz APs on the same floor with mixed-integer linear programming (MILP). The code of that study is included in this project folder under \texttt{baseline/milp\_code/}, and its write-up under \texttt{baseline/MILP\_baseline\_paper.pdf}. The MILP is the \emph{starting point} of TeraMove. It decides where the APs are installed, and TeraMove adapts them afterwards.
 
 \subsection{What the MILP solves}
 The floor is divided into cells. The set $\mathcal{U}$ contains the user locations that must be covered and the set $\mathcal{A}$ the candidate AP locations (positions on the ceiling, several mounting heights and eight azimuth directions). A binary variable $W_a$ is 1 if an AP is installed at candidate $a$, and $Y_{u,a}$ is 1 if user $u$ is served by AP $a$. The MILP minimises the number of installed APs:
@@ -47,7 +47,7 @@ P_{\text{rx}}^{(u,a)} + M (1 - Y_{u,a}) \ge \text{SINR}_{\text{th}} \Big( N_0 + 
 In words: every user is served by exactly one AP, a user can only be served by an AP that is installed, at least a share $\eta$ of the users must be served (the first equality is relaxed to ``at most one'' when full coverage is not required), and every served user must reach the SINR threshold. The last constraint uses a large constant $M$ (``big-M'') that switches the constraint off when the user is not served by $a$. Because the received powers $P_{\text{rx}}^{(u,b)}$ are computed in advance, the whole problem stays linear and can be solved by a standard MILP solver.
 
 \subsection{What the MILP found}
-Solved with the HiGHS solver to a 1\% optimality gap, the MILP needs \textbf{14 APs} to cover 100\% of the floor at an SINR threshold of 5~dB. Letting the AP height vary between 2.0 and 3.0~m (in 0.2~m steps) lets APs transmit over the 1~m cubicles and gives a 20\% higher peak SINR than a uniform height. Figure~\ref{fig:milp} shows two trends from the MILP study: a stricter SINR target needs more APs, and wider beams need fewer APs because each AP covers more of the floor.
+Solved with the HiGHS solver to a 1\% optimality gap, the MILP needs \textbf{14 APs} to cover 100\% of the floor at an SINR threshold of 5~dB. Letting the AP height vary between 2.0 and 3.0~m (in 0.2~m steps) lets APs transmit over the 1~m cubicles and gives a 20\% higher peak SINR than a uniform height. Figure~\ref{fig:milp} shows two trends from the MILP study. A stricter SINR target needs more APs, and wider beams need fewer APs because each AP covers more of the floor.
 
 \begin{figure}[h]
 \centering
@@ -73,8 +73,8 @@ The first term keeps some of the old motion (inertia $w$), the second pulls the 
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.5\textwidth]{figures/pso_swarm_grey.jpg}
-\caption[A particle swarm searching a function]{A particle swarm searching for the minimum of a function; arrows show particle velocities. (Image: Ephramac, CC BY-SA 4.0, via Wikimedia Commons.)}
+\includegraphics[width=0.5\textwidth]{figures/pso_swarm_color.jpg}
+\caption[A particle swarm searching a function]{A particle swarm searching for the minimum of a function. Arrows show particle velocities. (Image: Ephramac, CC BY-SA 4.0, via Wikimedia Commons.)}
 \label{fig:psoimg}
 \end{figure}
 

@@ -1,0 +1,12 @@
+\input{_head}
+\begin{tikzpicture}[node distance=5mm and 6mm]
+\node[bxd,text width=36mm] (c) {Commissioned layout\\14 MILP APs};
+\node[bx,text width=42mm] (e1) at ($(c)+(-52mm,-24mm)$) {\textbf{Tiers}\\30 crowds (9 clusters)\\all four tiers run};
+\node[bx,text width=42mm] (e2) at ($(c)+(0,-24mm)$) {\textbf{Temporal}\\30 runs $\times$ 3 crowd shifts\\each step starts from the last};
+\node[bx,text width=42mm] (e3) at ($(c)+(52mm,-24mm)$) {\textbf{Density}\\3, 6, 9, 12 clusters\\30 crowds each};
+\draw[ar] (c)--(e1); \draw[ar] (c)--(e2); \draw[ar] (c)--(e3);
+\node[bxg,text width=140mm,align=center] (arms) at ($(c)+(0,-50mm)$) {Compared arms: static layout $\cdot$ static + re-association $\cdot$ re-association + Tier 2 $\cdot$\\TeraMove (4 tiers) $\cdot$ standard PSO $\cdot$ genetic algorithm (same worst-case budget)};
+\draw[ar] (e1)--(e1|-arms.north); \draw[ar] (e2)--(arms); \draw[ar] (e3)--(e3|-arms.north);
+\node[lbl,below=2mm of arms] {metrics: density-weighted coverage, total and largest AP movement, actuation time, run time};
+\end{tikzpicture}
+\end{document}

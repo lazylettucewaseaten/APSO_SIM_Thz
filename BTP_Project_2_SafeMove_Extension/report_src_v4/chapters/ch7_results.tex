@@ -1,0 +1,285 @@
+\chapter{Results}\label{ch:results}
+
+This section presents the results of SafeMove. Section~\ref{sec:resA} covers hybrid association and power control in the hybrid model, and Section~\ref{sec:resB} covers the control of the move in the THz-only model. The $\pm$ sign gives the 95\% confidence interval, and $p$ values come from paired Wilcoxon tests.
+
+\section{Hybrid Association and Power Control}\label{sec:resA}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.72\linewidth]{figures/orig_layout.pdf}
+\caption[Commissioned hybrid deployment with one crowd]{Commissioned deployment (14 THz AP sectors, 4 Wi-Fi APs) and one crowd (seed 0). The background is the THz SINR of a device at each 1~m cell with this crowd present, and 85.5\% of the cells reach 5~dB. Dark dots are people, lighter dots are active users.}
+\label{fig:hlayout}
+\end{figure}
+
+\subsection{Main comparison}
+Figure~\ref{fig:hlayout} shows the commissioned deployment with one crowd of 120 people, of whom 59.3 on average carry an active device. Table~\ref{tab:hmain} and Figure~\ref{fig:hmain} compare all methods at a demand of 1~Gb/s per user.
+
+\begin{table}[tbp]
+\centering
+\caption{TeraMove-H main comparison ($R_{\min} = 1$~Gb/s, 120 people, 30 seeds). $S$: satisfied users. Off: THz APs switched off.}
+\label{tab:hmain}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\hrow \thead{Method} & \thead{$S$ (\%)} & \thead{Displ. (m)} & \thead{$\sum p$ (W)} & \thead{Off} & \thead{Evals} \\
+\midrule
+Static & 44.8 $\pm$ 3.1 & 0.0 & 1.40 & 0.0 & 0 \\
+Wi-Fi only & 6.8 $\pm$ 0.2 & 0.0 & 0.00 & 14.0 & 0 \\
+TeraMove & 50.9 $\pm$ 2.5 & 11.8 & 1.40 & 0.0 & 4800 \\
+THz-only cascade & 77.2 $\pm$ 2.5 & 25.8 & 0.55 & 4.2 & 6400 \\
+Threshold offload & 83.0 $\pm$ 2.8 & 23.3 & 0.51 & 4.3 & 6400 \\
+Flat PSO & 78.3 $\pm$ 2.5 & 22.4 & 0.45 & 4.4 & 6400 \\
+Flat GA & 87.3 $\pm$ 2.7 & 30.4 & 0.61 & 3.9 & 6400 \\
+\midrule
+with HPSO tiers & 75.0 $\pm$ 2.5 & 13.5 & 0.43 & 4.5 & 6400 \\
+with greedy association & 84.4 $\pm$ 2.6 & 24.6 & 0.53 & 4.1 & 6400 \\
+without power control & 84.4 $\pm$ 2.6 & 24.7 & 1.40 & 0.0 & 6400 \\
+without movement & 58.9 $\pm$ 2.6 & 0.0 & 0.36 & 4.9 & 1600 \\
+\textbf{TeraMove-H} & \textbf{84.4 $\pm$ 2.6} & 24.7 & 0.53 & 4.0 & 6400 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{figures/orig_main_bars.pdf}
+\caption[TeraMove-H: satisfied users and displacement]{Satisfied users and total AP displacement per method, including the ablations of TeraMove-H (mean and 95\% confidence interval over 30 seeds).}
+\label{fig:hmain}
+\end{figure}
+
+Without any adaptation the static network satisfies 44.8\% of the users. Wi-Fi alone satisfies only 6.8\%, because one Wi-Fi AP carries at most 1.68~Gb/s and so serves about one user at 1~Gb/s. TeraMove reaches 50.9\% under this metric. Its fitness targets density-weighted grid coverage, which is a different goal from serving users at a demanded rate, and it has no Wi-Fi layer. TeraMove-H reaches 84.4\%, 39.6~pp above the static network. Re-association alone (T0) already gives 51.6\%, and the beam step without movement 58.9\%. The rest of the gain needs APs to move.
+
+The THz-only cascade reaches 77.2\%, so the Wi-Fi layer adds 7.2~pp. At 1~Gb/s, Wi-Fi serves about four users per snapshot. Threshold offload, which sends a user to Wi-Fi only when its strongest THz AP is below the threshold, reaches 83.0\% ($p = 0.010$). The flat GA satisfies 2.9~pp more users than TeraMove-H (87.3\%, $p = 0.02$), but it also moves the APs 30.4~m instead of 24.7~m ($p = 0.005$), so TeraMove-H moves 18.8\% less. Under the same budget neither dominates. They are two points on a trade-off between service and movement. With TeraMove's PSO tiers in place of the GA search steps, TeraMove-H reaches 75.0\% with 13.5~m of movement. The GA explores the discrete beam, height and rail space better at this budget.
+
+\subsection{Power control}
+Power control switches off 4.0 of the 14 THz APs on average and lowers the total THz power from 1.40~W to 0.53~W, which is 62.1\% less. Because all methods share random numbers, the variant without power control follows exactly the same search and ends with the same satisfaction and displacement (84.4\%, 24.7~m). Power control changes only the power, as the Yates guarantee promises.
+
+\subsection{Association optimality}
+Table~\ref{tab:hassoc} and Figure~\ref{fig:hassoc} compare the greedy and PACE with the exact integer program on 1800 instances (four crowd sizes, five demands, three AP configurations per seed, 30 seeds). PACE reaches the exact optimum in 99.4\% of the instances, the greedy in 84.1\%. Summed over all instances, the greedy serves 483 users fewer than the optimum and PACE 12, so PACE removes 97.5\% of the shortfall. PACE serves more users than the greedy in 282 instances and fewer in none. Its worst instance is 2 users short (96.6\% of the optimum), against 7 users (87.0\%) for the greedy. PACE proves its own optimality in 82.3\% of the instances, and every certificate is correct.
+
+\begin{table}[tbp]
+\centering
+\caption{Association against the exact optimum (360 instances per demand).}
+\label{tab:hassoc}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\hrow \thead{$R_{\min}$ (Gb/s)} & 0.1 & 0.25 & 0.5 & 1 & 2 \\
+\midrule
+Greedy optimal (\%) & 56.7 & 74.7 & 89.2 & 100.0 & 100.0 \\
+PACE optimal (\%) & 97.2 & 99.7 & 100.0 & 100.0 & 100.0 \\
+PACE certified (\%) & 56.4 & 70.6 & 84.7 & 100.0 & 100.0 \\
+Users short, greedy & 320 & 123 & 40 & 0 & 0 \\
+Users short, PACE & 11 & 1 & 0 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.65\linewidth]{figures/h_assoc.pdf}
+\caption[Association optimality of greedy and PACE]{Share of instances in which the greedy and PACE are optimal, and in which PACE certifies optimality.}
+\label{fig:hassoc}
+\end{figure}
+
+The slot cuts are what make the certificate useful. The plain linear relaxation equals the optimum (after rounding down) in only 35.7\% of the instances. With slot cuts it does so in 94.8\% and is never more than 2 users above the optimum. The greedy makes mistakes only at low demand, where an AP holds many users and the order of assignment matters. Median run times are 0.27~ms for the greedy, 0.62~ms for PACE and 34.0~ms for the exact solver (99th percentiles 0.60, 15.81 and 469.8~ms). PACE is therefore fast enough to run inside every fitness evaluation of the search.
+
+\subsection{When must APs move?}
+Figure~\ref{fig:hregime} sweeps the demand from 0.1 to 2~Gb/s, averaged over crowds of 60 to 240 people. At 0.1~Gb/s, Wi-Fi absorbs the users whose THz links are blocked. Re-association alone serves 94.2\% on average, and 80\% of the snapshots reach the target without moving any AP. At 2~Gb/s, re-association serves only 41.7\%, no snapshot is solved electronically, and APs must move. TeraMove-H with PACE beats threshold offload by 1.8, 2.0, 1.5 and 0.9~pp at 0.1, 0.25, 0.5 and 1~Gb/s (all $p<10^{-3}$). At 2~Gb/s the difference is $-0.1$~pp and not significant ($p = 0.64$), because Wi-Fi can hardly serve anyone at that rate. Without Wi-Fi, satisfaction does not depend on demand up to 1~Gb/s. A THz AP has far more capacity than its users need, and only coverage limits service.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/h_regime.pdf}
+\caption[Satisfied users against demand]{Satisfied users against demand (mean over crowd sizes and 30 seeds).}
+\label{fig:hregime}
+\end{figure}
+
+Running the full cascade with PACE and with the greedy on the same crowds isolates the value of the better association. At 0.1~Gb/s, PACE raises the T0 satisfaction by 1.0~pp, more snapshots are solved without movement (80\% against 78\%), and the mean displacement falls from 4.5~m to 3.8~m. The final satisfaction rises by 0.3~pp ($p = 0.01$). At higher demands the gains are small and not significant, because the search makes up for most association errors by moving APs. In 457 snapshots T0 fell short and TeraMove-H escalated. In 98.7\% of them the PACE bound proves that no association at the starting geometry could reach the target. So the escalation was necessary, not an artefact of a weak heuristic.
+
+\subsection{Drifting crowds and sensing error}
+In the temporal experiment the crowd clusters drift 1.5~m per epoch for 6 epochs, and each method starts every epoch from its previous configuration. Over all epochs TeraMove-H satisfies 87.9\% of users with 77.5~m of cumulative movement. The flat GA satisfies 90.1\% with 97.2~m, TeraMove 53.9\% and the static network 43.0\%. Among users served in consecutive epochs, 31.7\% change their serving AP under TeraMove-H and 9.7\% switch between THz and Wi-Fi.
+
+TeraMove-H assumes that the positions of people are sensed. When we add Gaussian position error with standard deviation 0, 0.25, 0.5 and 1~m to the optimizer's view, the satisfaction on the true crowd is 84.4, 68.0, 63.6 and 62.8\%. Even with 1~m of error the search beats re-association alone (51.6\%), but the sensitivity is high. A 0.4~m wide body decides whether a THz link exists, so a configuration tuned to a slightly wrong crowd can place beams exactly behind people.
+
+In short, electronic steps solve most low-demand crowd changes without moving any AP. At multi-gigabit demand the APs must still move, so the control of the move itself remains essential.
+
+\section{Safe and Rate-Aware Moves}\label{sec:resB}
+All results in this section pool the 240 moves of the Tiers, Temporal and Density experiments unless stated otherwise. The coverage just before a move is 40.1\% on average.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{figures/orig_fig_crowd_map.pdf}
+\caption[Crowd and APs before and after a Tier-4 move]{Crowd and APs before and after a Tier-4 move (Tiers experiment, crowd 0). Filled triangles are awake APs under power control, hollow triangles are sleeping APs, and arrows show how far each AP moves.}
+\label{fig:crowdmap}
+\end{figure}
+
+\subsection{Service during the move}
+Figure~\ref{fig:crowdmap} shows one Tier-4 move. Figure~\ref{fig:movetrace} shows the mean coverage and sum throughput over time for the 30 Tier-4 moves. When all APs leave at once, the coverage falls from 44.0\% to 27.1\% on average in the first seconds. Smart transit alone softens the dip but does not remove it. SafeMove holds the coverage at or above its starting value, with a lowest coverage of 44.2\%, and then rises about as fast as moving all APs at once. A Tier-4 move takes about 73.8~s.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{figures/orig_fig_move.pdf}
+\caption[Coverage and throughput during a Tier-4 move]{Coverage (a) and sum throughput (b) during a Tier-4 move, as the mean over 30 crowds with the 95\% confidence interval shaded. The dash-dot lines show the coverage before the move and the throughput of the final layout at full power.}
+\label{fig:movetrace}
+\end{figure}
+
+\begin{table}[tbp]
+\centering
+\caption{Service during the move, all 240 moves (mean $\pm$ 95\% CI).}
+\label{tab:moves}
+\small
+\setlength{\tabcolsep}{3.3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\hrow \thead{Schedule} & \thead{Lowest} & \thead{Moves} & \thead{Outage} & \thead{Data lost} & \thead{Lowest thr.} & \thead{Duration} \\
+\hrow & \thead{cov. (\%)} & \thead{with dip} & \thead{(s)} & \thead{(Tb)} & \thead{(Gb/s)} & \thead{(s)} \\
+\midrule
+TeraMove (all at once) & 25.3 $\pm$ 1.4 & 96\% & 25.1 $\pm$ 1.1 & 10.12 $\pm$ 0.46 & 186 & 81.0 $\pm$ 3.7 \\
+One at a time & 37.5 $\pm$ 1.4 & 47\% & 189.7 $\pm$ 10.2 & 62.76 $\pm$ 4.22 & 252 & 473.7 $\pm$ 19.4 \\
+Waves & 40.1 $\pm$ 1.6 & 3\% & 41.4 $\pm$ 2.2 & 15.64 $\pm$ 1.00 & 246 & 145.0 $\pm$ 9.0 \\
+All at once + smart + RA-JPS & 32.0 $\pm$ 1.4 & 72\% & 20.3 $\pm$ 1.0 & 8.41 $\pm$ 0.45 & 225 & 81.0 $\pm$ 3.7 \\
+\textbf{SafeMove} & \textbf{40.8 $\pm$ 1.6} & \textbf{1\%} & \textbf{20.5 $\pm$ 1.0} & \textbf{8.60 $\pm$ 0.49} & \textbf{246} & \textbf{84.0 $\pm$ 3.9} \\
+\midrule
+ESS + smart, 3~dB rule & 40.7 & 1\% & 20.4 & 11.98 & 224 & 84.0 \\
+ESS + smart, $\rho = 90\%$ & 40.7 & 1\% & 20.5 & 9.92 & 235 & 84.0 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{figures/orig_fig_schedules.pdf}
+\caption[The five move schedules]{The five move schedules over all 240 moves (mean and 95\% confidence interval). Parallel is the all-at-once move of TeraMove, and ESS with smart transit is SafeMove.}
+\label{fig:schedules}
+\end{figure}
+
+Table~\ref{tab:moves} and Figure~\ref{fig:schedules} compare the schedules. Moving all APs at once dips below the starting coverage in 96\% of the moves, by 14.9~pp on average. Moving one AP at a time or in waves keeps most of the floor but stretches the move, so users wait much longer for the new layout. The outage grows to 189.7~s and 41.4~s per served user, and the lost data to 62.76~Tb and 15.64~Tb. SafeMove dips in only 1\% of the moves, each time after a forced placement (0.8\% of the moves). Against TeraMove's all-at-once move it raises the lowest coverage from 25.3\% to 40.8\% ($p<0.001$), cuts the outage by 18.5\% ($p<0.001$) and loses 15.1\% less data ($p<0.001$), while its move lasts only 1.04 times as long. The lowest sum throughput rises from 186 to 246~Gb/s, and the 5th-percentile user rate over the move from 1.38 to 1.83~Gb/s. Smart transit and RA-JPS without ESS lose about as little data (16.9\% less than TeraMove), but they still dip in 72\% of the moves. ESS adds the coverage guarantee at almost no cost in data or time.
+
+The gain holds in every experiment. The lowest coverage rises from 27.1 to 44.2\% (Tiers), 24.6 to 33.7\% (Temporal) and 25.4 to 45.2\% (Density), and outage and data lost fall in all three. Over all moves, SafeMove's dip is 0~pp in almost every case, while the all-at-once move has dips of 20~pp or more in about a quarter of the moves.
+
+\paragraph{The power rule during the move matters as much as the schedule.} With the same ESS schedule, a uniform 3~dB margin loses 18.3\% more data than TeraMove, and $\rho = 90\%$ loses only 2.1\% less, against 15.1\% less with $\rho = 100\%$, although the coverage is the same in all three cases (last rows of Table~\ref{tab:moves}). Power control slows down users whose links the move has already weakened. Judging a move only by coverage would hide this loss. This is why SafeMove keeps $\rho = 100\%$ while the APs travel.
+
+\subsection{Power control and throughput}
+Table~\ref{tab:power} compares the power rules on the layouts after the 240 moves. Figure~\ref{fig:powerrules} shows the saving and the loss side by side. At full power the 14 APs draw 98.0~W and deliver 532~Gb/s. All rules keep every covered crowd cell covered.
+
+\begin{table}[tbp]
+\centering
+\caption{Power rules on the layouts after the move (240 layouts).}
+\label{tab:power}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\hrow \thead{Power rule} & \thead{Awake APs} & \thead{Radiated (W)} & \thead{Power saved} & \thead{Sum thr.} & \thead{5th pct.} \\
+\midrule
+Full power (TeraMove) & 14.0 & 1.40 & -- & -- & -- \\
+Sleep only & 12.4 & 1.24 & 11.2\% & +0.2\% & 0.0\% \\
+JPS, 0~dB margin & 12.4 & 0.63 & 42.1\% & $-$18.0\% & $-$7.0\% \\
+JPS, 3~dB margin & 12.4 & 0.96 & 25.6\% & $-$8.8\% & +1.3\% \\
+JPS, 6~dB margin & 12.4 & 1.07 & 19.8\% & $-$4.3\% & +0.9\% \\
+RA-JPS, $\rho = 100\%$ & 12.4 & 1.18 & 14.4\% & +0.3\% & +0.2\% \\
+\textbf{RA-JPS, $\rho = 90\%$} & 12.4 & 0.97 & \textbf{25.1\%} & \textbf{$-$3.1\%} & +1.2\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/power_rules.pdf}
+\caption[Power saved and throughput lost per power rule]{Network power saved and sum throughput lost by each power rule (layouts after the move).}
+\label{fig:powerrules}
+\end{figure}
+
+Sleep alone saves 11.2\% and costs no throughput, because a sleeping AP serves nobody and only stops interfering. After a Tier-4 move almost every AP serves part of the crowd (0.1 APs sleep on average, against 6.5 at Tier~1), so most of the saving must come from lower powers. RA-JPS saves 54.9\% of network power on the Tier-1 layouts and 16.9\% on the Tier-4 layouts. The throughput cost comes from the power cut. A uniform 3~dB margin saves 25.6\% of the network power but loses 8.8\% of the throughput, and 0~dB saves 42.1\% for an 18.0\% loss, while also lowering the 5th-percentile user rate by 7.0\%. The loss is smaller than the SINR drop suggests because 29.0\% of the served users are above the 18~dB cap at full power. Without the cap the 3~dB loss would be 12.1\%. RA-JPS saves 25.1\% for a 3.1\% loss ($p<0.001$ against the 3~dB margin), and its 5th-percentile user rate is 1.2\% above that of full power, because the rate floor protects weak users and the lower interference helps them. With $\rho = 100\%$ it loses nothing and still saves 14.4\%.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/orig_fig_front.pdf}
+\caption[Throughput against power saved]{Throughput against network power saved on the 240 layouts after the move (mean and 95\% confidence interval). Points along a line use a larger margin (0 to 13~dB), rate floor (1 to 20~Gb/s) or share kept (50 to 100\%).}
+\label{fig:front}
+\end{figure}
+
+Figure~\ref{fig:front} traces each rule over its parameter. RA-JPS lies above the uniform margin at every power saving, and a rate floor alone is worse than both. Table~\ref{tab:sweep} shows that the ranking holds when the assumptions change.
+
+\begin{table}[tbp]
+\centering
+\caption{Throughput loss / power saved under changed assumptions (one at a time).}
+\label{tab:sweep}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\hrow \thead{Setting} & \thead{3~dB margin} & \thead{RA-JPS} \\
+\midrule
+Main (10~GHz, cap 6~b/s/Hz, 50 users) & 8.8\% / 25.6\% & 3.1\% / 25.1\% \\
+Cap 8~b/s/Hz & 11.3\% / 25.6\% & 3.9\% / 23.6\% \\
+Cap 4.5~b/s/Hz & 5.5\% / 25.6\% & 2.7\% / 26.9\% \\
+Bandwidth 20~GHz & 10.7\% / 28.0\% & 4.2\% / 29.8\% \\
+Bandwidth 5~GHz & 11.2\% / 35.5\% & 2.0\% / 23.2\% \\
+100 users & 9.2\% / 25.6\% & 2.0\% / 20.3\% \\
+20 users & 7.0\% / 25.6\% & 3.5\% / 28.8\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Handovers and association}
+A move forces 23.9\% of the crowd to change AP. During the move each user has 0.24 handovers on average with TeraMove's all-at-once move and 0.33 with SafeMove. Most of the extra handovers come from the beam switches of smart transit. All at once with smart transit already gives 0.31. In bits, however, handovers are cheap (Table~\ref{tab:ho}). At 20~ms per handover they lose about 3.6~Gb per move, against about 12.2~Tb lost to outage, and even at 100~ms they are only 0.15\% of the outage loss.
+
+\begin{table}[tbp]
+\centering
+\caption{Data lost to handover interruptions per move.}
+\label{tab:ho}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\hrow \thead{Interruption} & \thead{TeraMove} & \thead{SafeMove} & \thead{Share of outage loss} \\
+\midrule
+5~ms & 0.89~Gb & 1.15~Gb & about 0.01\% \\
+20~ms (main) & 3.56~Gb & 4.59~Gb & about 0.03 to 0.05\% \\
+100~ms & 17.81~Gb & 22.96~Gb & about 0.15 to 0.25\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The association results agree with the proposition of Section~\ref{sec:proof}. No layout has a cell with two usable APs at 5~dB (the largest crowd share with two is 0.00\%). A load-aware association with PACE and a proportional-fair re-association both move no user, so their gain in coverage and in throughput is zero. Only at $-5$~dB, outside the model, does 0.28\% of the crowd get a choice, for a 0.12\% gain.
+
+\subsection{Energy}
+Table~\ref{tab:energy} and Figure~\ref{fig:energy} give the energy over a 10-minute crowd dwell time. SafeMove uses 49.3~kJ per adaptation against 66.1~kJ for TeraMove at full power, 23.8\% less ($p<0.001$), for only 2.2\% less data, so its energy per bit is 22.1\% lower. A system that saves power with the uniform 3~dB margin saves 25.5\% energy but delivers 8.4\% less data.
+
+\begin{table}[tbp]
+\centering
+\caption{Energy and data over a 10-minute dwell time (all 240 events).}
+\label{tab:energy}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\hrow \thead{System (during / after move)} & \thead{Energy} & \thead{Saved} & \thead{Data} & \thead{nJ/bit} & \thead{Change} \\
+\midrule
+TeraMove: all at once, full / full & 66.1~kJ & -- & -- & 0.231 & -- \\
+TeraMove + 3~dB rule after & 51.8~kJ & 20.4\% & $-$7.9\% & 0.185 & $-$13.6\% \\
+ESS + smart, 3~dB / 3~dB & 48.3~kJ & 25.5\% & $-$8.4\% & 0.170 & $-$18.6\% \\
+\textbf{SafeMove}: $\rho$ 100\% / 90\% & \textbf{49.3~kJ} & \textbf{23.8\%} & \textbf{$-$2.2\%} & \textbf{0.163} & \textbf{$-$22.1\%} \\
+ESS + smart, $\rho$ 90\% / 90\% & 48.6~kJ & 24.9\% & $-$2.6\% & 0.161 & $-$22.8\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/energy.pdf}
+\caption[Energy per adaptation and per bit]{Energy per adaptation and energy per delivered bit (mean and 95\% CI).}
+\label{fig:energy}
+\end{figure}
+
+The saving depends on the assumed AP power. It is 26.8\% at a PA efficiency of 1\% and 13.0\% at 20\%, and 26.7\% at a static power of 0.5~W and 20.6\% at 5~W. The coverage and throughput results do not depend on these values.
+
+\subsection{Crowd size}
+Figure~\ref{fig:crowdlevels} shows the Density experiment, where the number of users grows with the crowd from 17 to 67 and the users per busy AP from 3.0 to 4.5. The link rate of served users is about 43~Gb/s at every crowd level, so after the move the crowd no longer blocks the users that the layout covers. The mean user rate falls from 14.2 to 9.2~Gb/s from 3 to 12 clusters only because more users share each AP, and the 5th percentile drops to 1.2~Gb/s in the densest crowd. The saving of RA-JPS is largest for small crowds, where many APs can sleep, with 66\% at 3 clusters and 12\% at 12.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/crowd_levels.pdf}
+\caption[Effect of the crowd size]{Effect of the crowd size (Density experiment, 30 crowds per level).}
+\label{fig:crowdlevels}
+\end{figure}
+
+Dense crowds therefore need more APs or more bandwidth. Better power control alone cannot close this gap.

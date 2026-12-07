@@ -6,7 +6,7 @@
 |---|---|
 | Team | Ashish Ranjan (12340370), Arpit Bhomia (12340340) |
 | Supervisor | Dr. Anand M. Baswade |
-| Report | [`Report.pdf`](Report.pdf) |
+| Report | [`Report_v3.pdf`](Report_v3.pdf) (latest, source in `report_src_v3/`) · earlier versions [`Report_v2.pdf`](Report_v2.pdf), [`Report.pdf`](Report.pdf) |
 | Presentation | [`Presentation.pptx`](Presentation.pptx) (PDF: [`Presentation.pdf`](Presentation.pdf)) |
 | Paper | [`paper/main.pdf`](paper/main.pdf) |
 
@@ -64,7 +64,7 @@ BTP_Project_1_TeraMove_HPSO/
 │   └── pytest.ini
 ├── paper/                     research paper (LaTeX source, figures, tables, PDF)
 │   └── long_version/          extended version of the paper
-├── results/                   RESULTS.md, grey figures, earlier studies, demo video
+├── results/                   RESULTS.md, colour figures, earlier studies, demo video
 ├── docs/                      proof-of-concept document, demo video script
 ├── report_src/                LaTeX source of the report, TikZ diagrams, figure script
 └── presentation_src/          slide builder (python-pptx) and assets
@@ -86,7 +86,7 @@ BTP_Project_1_TeraMove_HPSO/
 | `code/teramove_eval/run.py` | Shared helpers and the extended evaluation (convergence, weight sensitivity) |
 | `code/demo/api.py`, `code/demo/dashboard/` | Interactive demonstration (FastAPI + React) |
 | `code/tests/test_legacy_fixes.py` | Unit tests of the physical model and the optimizer |
-| `report_src/make_figures.py` | Grey figures of the report and slides |
+| `report_src/make_figures.py` | Colour figures of the report |
 
 ## Setup and how to run
 
@@ -109,7 +109,7 @@ Single experiments: `--exp commission | tiers | temporal | density`. Environment
 Report and slides:
 
 ```bash
-python report_src/make_figures.py                           # from the project root
+python report_src/make_figures.py                           # report figures (run from the project root)
 cd report_src && pdflatex main.tex && pdflatex main.tex     # Report
 python presentation_src/build_deck.py                       # Presentation.pptx (needs python-pptx)
 ```
@@ -121,7 +121,7 @@ cd code/studies && PYTHONPATH=.. python ../demo/api.py      # back end on http:/
 cd code/demo/dashboard && npm install && npm run dev        # dashboard
 ```
 
-The report and slides use the free font *EB Garamond*.
+The report uses Times (as in IEEE publications). The slides use the free font *EB Garamond*.
 
 ## Results at a glance
 

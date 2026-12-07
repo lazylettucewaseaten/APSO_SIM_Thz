@@ -1,0 +1,17 @@
+\input{_head}
+\begin{tikzpicture}[node distance=6mm and 7mm]
+\node[bxg,text width=24mm] (milp) {MILP baseline\\(initial layout)};
+\node[bx,text width=24mm,below=10mm of milp] (lidar) {3D LiDAR\\crowd sensing};
+\node[bx,text width=24mm,right=of lidar] (dens) {Human-density\\map $D_h$};
+\node[dec,right=of dens] (chk) {Coverage\\$\ge 90\%$?};
+\node[bxd,text width=26mm,right=9mm of chk] (cas) {4-tier cascade\\(tiered PSO)};
+\node[bx,text width=24mm,right=of cas] (hung) {Hungarian\\AP matching};
+\node[bx,text width=24mm,above=10mm of hung] (act) {Actuators move\\APs (rails, lifts)};
+\node[term,text width=26mm] (net) at (act -| chk) {THz network\\serves users};
+\draw[ar] (lidar)--(dens); \draw[ar] (dens)--(chk);
+\draw[ar] (chk)--node[lbl,above]{no}(cas); \draw[ar] (cas)--(hung); \draw[ar] (hung)--(act);
+\draw[ar] (act)--(net); \draw[ar] (milp)--node[lbl,above]{commission}(net);
+\draw[ar] (chk)--node[lbl,right]{yes: keep layout}(net);
+\draw[ard] (net.north) -- ++(0,7mm) -| node[lbl,above,pos=0.25]{people move, map is updated} ([xshift=-6mm]milp.west) |- (lidar.west);
+\end{tikzpicture}
+\end{document}

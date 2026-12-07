@@ -1,0 +1,34 @@
+% Side view of the system: ceiling rail, movable APs, blocked and clear links.
+\begin{tikzpicture}[x=10mm,y=10mm]
+\fill[pgrey] (0,0) rectangle (13,0.12);
+\draw[ink, line width=0.8pt] (0,0) -- (13,0);
+\draw[ink, line width=1.2pt] (0,3.6) -- (13,3.6);
+\draw[dgrey, line width=2pt] (0.5,3.45) -- (12.5,3.45);
+\node[lbl, anchor=south east] at (12.5,3.62) {ceiling rail ($v = 0.2$ m/s)};
+% APs
+\foreach \x/\n in {2.5/A, 9.5/B} {
+  \fill[ink] (\x-0.25,3.45) -- (\x+0.25,3.45) -- (\x,3.05) -- cycle;
+  \node[font=\footnotesize, anchor=north] at (\x+0.75,3.4) {AP \n};
+}
+\draw[ard] (3.6,3.2) -- (5.2,3.2) node[lbl, right] {move};
+% people (blockers)
+\foreach \x in {5.6, 6.3} {
+  \fill[mgrey] (\x,1.45) circle (0.16);
+  \fill[mgrey] (\x-0.17,0.12) rectangle (\x+0.17,1.28);
+}
+% user
+\fill[ink] (7.4,1.45) circle (0.16);
+\fill[ink] (7.23,0.12) rectangle (7.57,1.28);
+\fill[white, draw=ink] (7.6,0.95) rectangle (7.8,1.1);
+\node[font=\footnotesize, anchor=north] at (7.5,-0.05) {user};
+\node[font=\footnotesize, anchor=north, text=dgrey] at (5.95,-0.05) {crowd};
+% links
+\draw[ink, line width=0.9pt, dashed] (2.5,3.05) -- (7.7,1.0);
+\node[lbl, fill=white, inner sep=1pt] at (4.2,2.6) {blocked: $+20$ dB per body};
+\draw[ink, line width=0.9pt] (9.5,3.05) -- (7.8,1.05);
+\node[lbl, anchor=west] at (9.4,2.5) {clear line of sight};
+\node[lbl, anchor=west] at (9.4,2.05) {SINR $\ge 5$ dB: covered};
+% head height
+\draw[lgrey, dashed] (0.2,1.6) -- (12.8,1.6);
+\node[lbl, anchor=west] at (0.3,1.75) {head height 1.6 m};
+\end{tikzpicture}

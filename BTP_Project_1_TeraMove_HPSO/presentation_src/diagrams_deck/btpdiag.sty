@@ -1,0 +1,33 @@
+% btpdiag.sty -- TeraMove deck palette (navy + beige) and TikZ styles for the report diagrams.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{btpdiag}[2026/12/05 IEEE colours]
+\RequirePackage{xcolor}
+% IEEE brand colours
+\definecolor{ieeeblue}{HTML}{303870}
+\definecolor{ieeedark}{HTML}{1F2650}
+\definecolor{ieeelight}{HTML}{E4E7F4}
+\definecolor{ieeeorange}{HTML}{C47A2C}
+\definecolor{ieeegreen}{HTML}{78BE20}
+\definecolor{ieeered}{HTML}{BA0C2F}
+% the diagram files use these names: they map to the IEEE palette
+\definecolor{ink}{HTML}{1F2650}
+\definecolor{dgrey}{HTML}{303870}
+\definecolor{mgrey}{HTML}{5E6797}
+\definecolor{lgrey}{HTML}{AEB4D6}
+\definecolor{pgrey}{HTML}{E4E7F4}
+\definecolor{decfill}{HTML}{F7E3CB}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.misc,fit,calc,backgrounds,patterns,decorations.pathreplacing}
+\tikzset{
+  bx/.style={draw=ink,line width=0.6pt,rounded corners=2pt,fill=white,align=center,inner sep=5pt,minimum height=9mm,font=\small},
+  bxg/.style={bx,fill=pgrey},
+  bxd/.style={bx,fill=ieeeblue,text=white,draw=ieeedark},
+  bxl/.style={bx,draw=mgrey,dashed},
+  dec/.style={draw=ieeeorange!80!black,line width=0.6pt,diamond,aspect=2.2,inner sep=1.5pt,align=center,font=\small,fill=decfill},
+  term/.style={draw=ieeedark,line width=0.6pt,rounded rectangle,align=center,inner sep=5pt,minimum height=8mm,font=\small,fill=pgrey},
+  ar/.style={-{Stealth[length=2.4mm,width=1.8mm]},line width=0.6pt,draw=ink},
+  ard/.style={ar,dashed,draw=dgrey},
+  lbl/.style={font=\footnotesize\itshape,text=mgrey!70!black},
+  grp/.style={draw=mgrey,line width=0.5pt,dashed,rounded corners=3pt,inner sep=6pt},
+}
+\endinput

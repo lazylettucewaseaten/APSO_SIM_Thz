@@ -1,6 +1,6 @@
 \chapter{Background and Baseline}\label{ch:background}
 
-This chapter explains the basic ideas that the rest of the report uses. It then summarizes the two earlier works that this project builds on: the MILP placement and TeraMove. It ends with the questions that these works leave open.
+This section explains the basic ideas that the rest of the report uses. It then summarizes the two earlier works that this project builds on. The MILP placement and TeraMove. It ends with the questions that these works leave open.
 
 \begin{figure}[t]
 \centering
@@ -29,11 +29,11 @@ r = B\,\min\big(\log_2(1+\mathrm{SINR}),\ \eta_{\max}\big),
 with bandwidth $B = 10$~GHz and cap $\eta_{\max} = 6$~b/s/Hz (64-QAM). The cap is reached at about 18~dB SINR, so the best possible link rate is 60~Gb/s.
 
 \section{Human Blockage}
-A human body is a strong absorber at THz frequencies. Measurements and models report 20~dB or more of loss for one person in the path~\cite{bilgin2019human,petrov2017interference}. Indoor crowds are not random: people gather in groups around desks, doors and displays (Fig.~\ref{fig:crowdphoto}). A link from a ceiling AP to a user passes below head height only in the last few metres, so the people standing near the user decide whether the link survives.
+A human body is a strong absorber at THz frequencies. Measurements and models report 20~dB or more of loss for one person in the path~\cite{bilgin2019human,petrov2017interference}. Indoor crowds are not random. People gather in groups around desks, doors and displays (Fig.~\ref{fig:crowdphoto}). A link from a ceiling AP to a user passes below head height only in the last few metres, so the people standing near the user decide whether the link survives.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.66\linewidth]{figures/crowd_terminal_grey.jpg}
+\includegraphics[width=0.66\linewidth]{figures/crowd_terminal_color.jpg}
 \caption[An indoor crowd]{An indoor crowd. People form groups, and the bodies near each user block the low part of the THz links. Photo: Larry D.\ Moore, CC BY 4.0, via Wikimedia Commons.}
 \label{fig:crowdphoto}
 \end{figure}
@@ -43,7 +43,7 @@ TeraMove describes the crowd by a \emph{human-density map}. The floor is split i
 L_{\text{dyn}} = L_h\Big[1 - \prod_{c'}\big(1 - D_h(c')\,\mathbb{I}_{c'}\big)\Big],
 \label{eq:ldyn}
 \end{equation}
-where the product runs over the cells $c'$ that the link crosses, $\mathbb{I}_{c'} = 1$ when the ray is below head height (1.6~m) in that cell, and $L_h = 20$~dB. In words: each crowded cell on the low part of the path is a chance of being blocked, and the loss grows towards $L_h$ as these chances add up. The density map has a second role: it is also the weight of each cell in the coverage, because users stand where the crowd is.
+where the product runs over the cells $c'$ that the link crosses, $\mathbb{I}_{c'} = 1$ when the ray is below head height (1.6~m) in that cell, and $L_h = 20$~dB. In words: each crowded cell on the low part of the path is a chance of being blocked, and the loss grows towards $L_h$ as these chances add up. The density map has a second role. It is also the weight of each cell in the coverage, because users stand where the crowd is.
 
 \section{Baseline 1: MILP Placement}
 The earlier placement work~\cite{milp2026} chooses AP sites for an empty building. Let $W_a \in\{0,1\}$ say whether an AP is placed at candidate site $a$ (a 3D position with an azimuth), and let $Y_{u,a}\in\{0,1\}$ say whether user location $u$ is served by site $a$. The MILP is
@@ -94,7 +94,7 @@ Tier 4 & 99.0 $\pm$ 0.4 & 83.5 & 73.8 & full 3D move \\
 \end{table}
 
 \section{What Was Missing}
-TeraMove answers \emph{where} the APs should go. It looks at two layouts: the one before the crowd change and the one after the move. Table~\ref{tab:gaps} lists what a real deployment also needs and how this project answers each point.
+TeraMove answers \emph{where} the APs should go. It looks at two layouts. The one before the crowd change and the one after the move. Table~\ref{tab:gaps} lists what a real deployment also needs and how this project answers each point.
 
 \begin{table}[t]
 \centering
@@ -115,4 +115,4 @@ Handovers and energy & A move changes the serving AP of many users. & Accounting
 \end{tabularx}
 \end{table}
 
-These points are not faults of TeraMove; they are the natural next questions once the placement problem is solved. The rest of this report answers them.
+These points are not faults of TeraMove. They are the natural next questions once the placement problem is solved. The rest of this report answers them.

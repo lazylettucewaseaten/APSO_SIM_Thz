@@ -21,17 +21,13 @@ The project is written in Python. The numerically heavy parts (ray--wall interse
 \hrow \thead{File} & \thead{What it does} \\
 \midrule
 \texttt{chsr\_sim/config.py} & All model and optimizer parameters (floor size, frequency, powers, losses, candidate heights, angles and beamwidths, swarm size, fitness weights). \\
-\texttt{chsr\_sim/environment.py} & Floor plan with walls and materials; synthetic crowd generator; density map from hand-placed points. \\
+\texttt{chsr\_sim/environment.py} & Floor plan with walls and materials. Synthetic crowd generator. Density map from hand-placed points. \\
 \texttt{chsr\_sim/physics.py} & Path loss, wall crossing, antenna gain, human blockage, received power, SINR and coverage maps (Numba-compiled). \\
 \texttt{chsr\_sim/optimizer.py} & Tier-constrained PSO (\texttt{apso\_optimize}), composite fitness, decoding of particles, Hungarian matching and total movement. \\
 \texttt{chsr\_sim/greedy\_seed.py} & Crowd-aware greedy layout used to seed the Tier-4 swarm. \\
 \texttt{chsr\_sim/baselines.py} & Flat (standard) PSO, genetic algorithm and nearest-neighbour matching used for comparison. \\
-\texttt{chsr\_sim/visualization.py} & Plots of the floor, density, AP placement and SINR maps. \\
 \texttt{teramove\_eval/run\_short.py} & Runs all experiments of the paper over 30 seeds in parallel and stores raw results as JSON. \\
 \texttt{teramove\_eval/make\_short\_assets.py} & Turns the raw results into the paper's figures, tables and numbers (means, confidence intervals, tests). \\
-\texttt{teramove\_eval/run.py} & Shared helpers (MILP layout, crowds, flat methods, parallel map) and the extended evaluation (convergence, weight sensitivity). \\
-\texttt{demo/api.py}, \texttt{demo/dashboard/} & FastAPI back end and React dashboard for interactive runs. \\
-\texttt{tests/test\_legacy\_fixes.py} & Unit tests of the simulator and optimizer. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -77,7 +73,7 @@ A crowd consists of 9 circular clusters of radius 2~m with random centres on the
 All dynamic runs start from the \emph{commissioned layout}: the 14 MILP AP positions, with heights and beamwidths that TeraMove may change. Three experiments are run, each over 30 independent seeds (Figure~\ref{fig:experiments}):
 \begin{description}[font=\normalfont\bfseries,leftmargin=1.5em,style=nextline]
 \item[Tiers.] For each of 30 crowds, all four tiers are run in order, even when an earlier tier already meets the target, so that the gain and cost of every tier can be measured.
-\item[Temporal.] Three crowd shifts $t_0, t_1, t_2$ in a row; each step starts from the layout left by the previous step. This tests whether TeraMove keeps working as the crowd keeps changing.
+\item[Temporal.] Three crowd shifts $t_0, t_1, t_2$ in a row. Each step starts from the layout left by the previous step. This tests whether TeraMove keeps working as the crowd keeps changing.
 \item[Density.] One adaptation step on crowds of 3, 6, 9 and 12 clusters, 30 crowds each, for all compared methods.
 \end{description}
 
@@ -97,7 +93,7 @@ All results in this report are produced by two commands, run from the \texttt{co
 PYTHONPATH=. python -m teramove_eval.run_short --exp all     # simulations, about 40 min
 PYTHONPATH=. python -m teramove_eval.make_short_assets       # figures, tables, numbers
 \end{lstlisting}
-The simulations use all CPU cores. On a 16-core machine the four experiments took 5~s (commissioning), 108~s (tiers), 984~s (temporal) and 1337~s (density), about 41 minutes in total. The raw results are stored as JSON files in \texttt{code/teramove\_eval/results\_short/}, and every number in the paper and in this report is computed from them; nothing is typed by hand.
+The simulations use all CPU cores. On a 16-core machine the four experiments took 5~s (commissioning), 108~s (tiers), 984~s (temporal) and 1337~s (density), about 41 minutes in total. The raw results are stored as JSON files in \texttt{code/teramove\_eval/results\_short/}, and every number in the paper and in this report is computed from them. Nothing is typed by hand.
 
 \section{Testing}
 The simulator and optimizer are covered by unit tests (\texttt{code/tests/}), which check the physical model (antenna gain normalisation, absorption value, compass azimuths, saturating blockage, user positions) and the optimizer (Tier 2 never moves an AP and never lowers the fitness, best-server association is never worse than the fixed one, the greedy seed beats the static layout under a crowd). All 12 tests pass:

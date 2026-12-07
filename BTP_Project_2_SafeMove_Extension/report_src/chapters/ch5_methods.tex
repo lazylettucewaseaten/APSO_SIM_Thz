@@ -1,14 +1,14 @@
 \chapter{Proposed Methods}\label{ch:methods}
 
-This chapter presents the methods of the project. Section~\ref{sec:pipeline} shows how they fit together. Section~\ref{sec:stageA} describes Stage~A, TeraMove-H. Sections~\ref{sec:proof} to~\ref{sec:accounting} describe Stage~B, SafeMove. Every algorithm is given as pseudocode and, where it helps, as a flowchart.
+This section presents the methods of the project. Section~\ref{sec:pipeline} shows how they fit together. Section~\ref{sec:stageA} describes Stage~A, TeraMove-H. Sections~\ref{sec:proof} to~\ref{sec:accounting} describe Stage~B, SafeMove. Every algorithm is given as pseudocode and, where it helps, as a flowchart.
 
 \section{Overall Pipeline}\label{sec:pipeline}
-Figure~\ref{fig:pipeline} shows what happens after a crowd change. If the coverage check (Tier~1 of TeraMove) finds the target missed, Stage~A first tries the electronic steps: re-associate users over THz and Wi-Fi, put idle APs to sleep and lower the power of the others, and re-steer the beams. These take milliseconds. Only if they fail do the APs move. The mechanical stage gives a start layout $L_0$ and an end layout $L_1$. Stage~B then decides \emph{when} each AP starts (ESS), \emph{which beam} a moving AP uses on the way (smart transit), and \emph{how much power} every AP uses at every second (RA-JPS). After all APs arrive, the network runs on $L_1$ with RA-JPS until the crowd changes again. Throughout, each user is served by its strongest AP, which we prove to be optimal in the THz-only model.
+Figure~\ref{fig:pipeline} shows what happens after a crowd change. If the coverage check (Tier~1 of TeraMove) finds the target missed, Stage~A first tries the electronic steps. Re-associate users over THz and Wi-Fi, put idle APs to sleep and lower the power of the others, and re-steer the beams. These take milliseconds. Only if they fail do the APs move. The mechanical stage gives a start layout $L_0$ and an end layout $L_1$. Stage~B then decides \emph{when} each AP starts (ESS), \emph{which beam} a moving AP uses on the way (smart transit), and \emph{how much power} every AP uses at every second (RA-JPS). After all APs arrive, the network runs on $L_1$ with RA-JPS until the crowd changes again. Throughout, each user is served by its strongest AP, which we prove to be optimal in the THz-only model.
 
 \begin{figure}[t]
 \centering
 \resizebox{\linewidth}{!}{\input{diagrams/pipeline.tex}}
-\caption[Overall pipeline of the project]{Overall pipeline of the project. Dark blocks are new; light blocks come from TeraMove.}
+\caption[Overall pipeline of the project]{Overall pipeline of the project. Dark blocks are new. Light blocks come from TeraMove.}
 \label{fig:pipeline}
 \end{figure}
 
@@ -19,7 +19,7 @@ TeraMove-H adds a Wi-Fi layer and two electronic control steps to TeraMove. The 
 \subsection{Association as a generalized assignment problem}
 For a fixed configuration, Problem~\eqref{eq:p1} is a maximum generalized assignment problem with unit profits~\cite{fleischer2006gap}: each user is an item, each AP a bin of size 1, and user $u$ has size $\tau_{u,a}$ in bin $a$.
 
-\paragraph{Greedy.} The simplest solver sorts all feasible user--AP pairs by airtime and assigns a pair if the user is still free and the AP still has room. For a single AP this is optimal, but with several APs it can fail: a user who has other options can take the last airtime of an AP that another user cannot do without.
+\paragraph{Greedy.} The simplest solver sorts all feasible user--AP pairs by airtime and assigns a pair if the user is still free and the AP still has room. For a single AP this is optimal, but with several APs it can fail. A user who has other options can take the last airtime of an AP that another user cannot do without.
 
 \paragraph{Slot cuts.} Let $K_a$ be the largest number $n$ such that the $n$ smallest airtimes on AP $a$ sum to at most 1. No feasible association can put more than $K_a$ users on AP $a$. This simple fact is implied by the integer problem but not by its linear relaxation, and it makes the bounds below much tighter. For example, at 1~Gb/s a Wi-Fi AP can hold one user, while its relaxed budget holds a fraction more.
 
@@ -82,19 +82,19 @@ The powers are then found with Yates' standard interference function~\cite{yates
 \end{algobox}
 
 \subsection{The escalation}
-Figure~\ref{fig:escalation} and Algorithm~\ref{alg:escalation} show the TeraMove-H escalation. It stops at the first stage whose satisfaction reaches $\eta = 0.9$. The two search stages (T2: beams only; M: full AP state on the rails) maximize the fitness
+Figure~\ref{fig:escalation} and Algorithm~\ref{alg:escalation} show the TeraMove-H escalation. It stops at the first stage whose satisfaction reaches $\eta = 0.9$. The two search stages (T2. Beams only. M. Full AP state on the rails) maximize the fitness
 \begin{equation}
 F = 0.6\,S + 0.4\,Q + 0.5\,\mathbf{1}[S\ge\eta] - \beta M - \gamma C_p,
 \label{eq:hfit}
 \end{equation}
 where $Q$ is a smooth link-quality term that rewards progress before a user is fully served, $M$ is the normalized displacement and $C_p$ is TeraMove's anti-clustering penalty ($\beta = 0.25$, $\gamma = 0.3$). In words: serve as many users as possible, reward getting close to serving the others, and keep movement and clustering low. Inside the search, $S$ and $Q$ come from PACE at full power.
 
-Each search stage runs a real-coded genetic algorithm (GA) with population 40, BLX-0.5 crossover~\cite{eshelman1993blx} and Gaussian mutation; one unit of budget is $U = 1600$ fitness evaluations. The population always contains the current configuration, so a stage never returns a worse fitness. As in TeraMove, a third of the population starts within 2~m of the current positions, and the Hungarian algorithm assigns physical APs to the new states, here inside each room. A variant that uses TeraMove's PSO tiers instead of the GA is part of the evaluation.
+Each search stage runs a real-coded genetic algorithm (GA) with population 40, BLX-0.5 crossover~\cite{eshelman1993blx} and Gaussian mutation. One unit of budget is $U = 1600$ fitness evaluations. The population always contains the current configuration, so a stage never returns a worse fitness. As in TeraMove, a third of the population starts within 2~m of the current positions, and the Hungarian algorithm assigns physical APs to the new states, here inside each room. A variant that uses TeraMove's PSO tiers instead of the GA is part of the evaluation.
 
 \begin{figure}[t]
 \centering
 \resizebox{0.72\linewidth}{!}{\input{diagrams/escalation.tex}}
-\caption[TeraMove-H escalation]{TeraMove-H escalation: electronic steps first, mechanical moves last.}
+\caption[TeraMove-H escalation]{TeraMove-H escalation. Electronic steps first, mechanical moves last.}
 \label{fig:escalation}
 \end{figure}
 
@@ -109,9 +109,9 @@ Each search stage runs a real-coded genetic algorithm (GA) with population 40, B
 \end{pseudo}
 \end{algobox}
 
-PACE also tells us when leaving T0 is really necessary: if its bound shows that no association at the current geometry can reach $\eta$, the escalation is justified and not caused by a weak heuristic.
+PACE also tells us when leaving T0 is really necessary. If its bound shows that no association at the current geometry can reach $\eta$, the escalation is justified and not caused by a weak heuristic.
 
-\section{Association in the THz-only Model: a Proof}\label{sec:proof}
+\section{Association in the THz-only Model. A Proof}\label{sec:proof}
 Stage~B uses the TeraMove model, where all APs are THz APs on one shared channel and the threshold is 5~dB. Here the association question has a short answer.
 
 \begin{keybox}[Proposition (one usable AP)]
@@ -120,7 +120,7 @@ If $\gamma_{\text{th}}\ge 1$ (0~dB), then for every layout and every power vecto
 
 \paragraph{Proof.} Let $S_a = p_a P_{c,a}$ be the power that cell $c$ receives from AP $a$. Suppose two APs $a\ne b$ both reach $\gamma_{\text{th}}\ge1$. Since $b$ is part of the interference seen with $a$, equation~\eqref{eq:sinr} gives $S_a \ge \gamma_{\text{th}}(N_0 + S_b + \dots) > S_b$. In the same way $S_b > S_a$. Both cannot hold, so at most one AP can reach the threshold, and if one does, it is the strongest one. $\square$
 
-In plain words: to be covered by an AP, its signal must be stronger than everything else the user hears, including every other AP. Two APs cannot each be stronger than the other. With $\gamma_{\text{th}} = 5$~dB, each would even have to be more than three times stronger than the other. The proof uses only two facts: the threshold is at least 0~dB, and all APs share one channel and transmit all the time. So it holds for every layout of TeraMove (MILP and Tiers 1 to 4), every crowd, and every power setting, including sleeping APs. Power control and sleep cannot create a second choice either. Association therefore follows from the powers, and the decisions left are \emph{when} to move and \emph{how much} power to use.
+In plain words: to be covered by an AP, its signal must be stronger than everything else the user hears, including every other AP. Two APs cannot each be stronger than the other. With $\gamma_{\text{th}} = 5$~dB, each would even have to be more than three times stronger than the other. The proof uses only two facts. The threshold is at least 0~dB, and all APs share one channel and transmit all the time. So it holds for every layout of TeraMove (MILP and Tiers 1 to 4), every crowd, and every power setting, including sleeping APs. Power control and sleep cannot create a second choice either. Association therefore follows from the powers, and the decisions left are \emph{when} to move and \emph{how much} power to use.
 
 The proposition stops being true when users have a real choice. This happens with several channels, with a threshold below 0~dB, or with a second network such as the Wi-Fi layer of Stage~A, where airtime budgets make association a hard problem. This is why PACE is needed in Stage~A but not in Stage~B. A full write-up is in \texttt{paper/association\_proof/}.
 
@@ -167,7 +167,7 @@ In plain transit, a moving AP keeps its old beam and full power until it arrives
 \begin{figure}[t]
 \centering
 \resizebox{0.8\linewidth}{!}{\input{diagrams/transit.tex}}
-\caption[Smart transit]{Smart transit: what the network does at each time step of a move.}
+\caption[Smart transit]{Smart transit. What the network does at each time step of a move.}
 \label{fig:transit}
 \end{figure}
 
@@ -189,7 +189,7 @@ In plain transit, a moving AP keeps its old beam and full power until it arrives
 \section{Earliest-Safe-Start Scheduling (ESS)}\label{sec:ess}
 \paragraph{Why scheduling matters.} If all APs leave at once, each AP stops serving its old users before it reaches the new ones. For a while, many users have neither the old AP (gone) nor the new one (not there yet), and the coverage dips. Moving one AP at a time is gentle but slow, because the travel times add up. A \emph{wave} scheduler moves groups of APs that keep the floor together, but each group waits for the whole previous group.
 
-\paragraph{ESS.} ESS keeps the safety of waves without the waiting. Each AP asks: ``If I leave now, does coverage stay at or above the floor at every later moment?'' If yes, it leaves now; if not, it waits until another AP arrives, because each arrival can bring new coverage, and asks again. Formally (Fig.~\ref{fig:ess}, Algorithm~\ref{alg:ess}), ESS places the APs one by one in a chosen order. For each AP it tries the candidate start times $0$ and the arrival times of the APs already placed, and picks the earliest at which the coverage at every later time step stays at or above the floor $\ell = C_0$. Starting an AP at time $t$ cannot change anything before $t$, so only the later steps are checked. An AP that fits nowhere waits for the next pass. If no waiting AP fits, the one with the smallest dip is started (a \emph{forced} placement) and the floor drops to that dip.
+\paragraph{ESS.} ESS keeps the safety of waves without the waiting. Each AP asks: ``If I leave now, does coverage stay at or above the floor at every later moment?'' If yes, it leaves now. If not, it waits until another AP arrives, because each arrival can bring new coverage, and asks again. Formally (Fig.~\ref{fig:ess}, Algorithm~\ref{alg:ess}), ESS places the APs one by one in a chosen order. For each AP it tries the candidate start times $0$ and the arrival times of the APs already placed, and picks the earliest at which the coverage at every later time step stays at or above the floor $\ell = C_0$. Starting an AP at time $t$ cannot change anything before $t$, so only the later steps are checked. An AP that fits nowhere waits for the next pass. If no waiting AP fits, the one with the smallest dip is started (a \emph{forced} placement) and the floor drops to that dip.
 
 ESS tries three AP orders: APs that serve the least crowd first, longest move first, and shortest move first. It keeps the schedule with the fewest forced placements and, among those, the one that ends first.
 
@@ -218,9 +218,9 @@ ESS tries three AP orders: APs that serve the least crowd first, longest move fi
 \end{pseudo}
 \end{algobox}
 
-\paragraph{Guarantee.} If ESS makes no forced placement, the coverage stays at or above $C_0$ at every time step of the move. The check uses smart transit at full power, and RA-JPS can only raise the coverage, so the real move is at least as good. The move is never longer than moving one AP at a time. The check replays the move from $t=0$ each time, because the one-time beam switch at time $t$ depends on what happened before $t$; so the check and the final simulation see exactly the same beams.
+\paragraph{Guarantee.} If ESS makes no forced placement, the coverage stays at or above $C_0$ at every time step of the move. The check uses smart transit at full power, and RA-JPS can only raise the coverage, so the real move is at least as good. The move is never longer than moving one AP at a time. The check replays the move from $t=0$ each time, because the one-time beam switch at time $t$ depends on what happened before $t$. So the check and the final simulation see exactly the same beams.
 
-\paragraph{A small example.} Three APs must move: A serves nobody, B serves crowd~1 and C serves crowd~2, and B's new spot also covers crowd~2. At $t=0$, A leaves at once, because nothing drops. B and C must wait. A arrives at 40~s and now covers crowd~1, so B can leave. B arrives at 90~s and covers crowd~2, so C can leave. With 14 APs the difference to one-at-a-time is large: all APs that are safe to move start together at the same time.
+\paragraph{A small example.} Three APs must move: A serves nobody, B serves crowd~1 and C serves crowd~2, and B's new spot also covers crowd~2. At $t=0$, A leaves at once, because nothing drops. B and C must wait. A arrives at 40~s and now covers crowd~1, so B can leave. B arrives at 90~s and covers crowd~2, so C can leave. With 14 APs the difference to one-at-a-time is large. All APs that are safe to move start together at the same time.
 
 \section{Handover and Energy Accounting}\label{sec:accounting}
 \paragraph{Handovers.} During a move, a handover is a crowd cell that is covered at two consecutive time steps but has a different serving AP. Its cost in bits is the interruption $t_{\text{HO}}$ times the user's rate. RA-JPS causes no handover, so handovers come only from moving APs and beam switches.
@@ -232,5 +232,5 @@ E = \sum_{t\in\text{move}} \Big[\sum_{a\,\text{awake}}\big(P_{\text{st}} + p_a(t
 In words: radio energy during the move, plus radio energy after the move until the crowd changes, plus motor energy. The \emph{energy per bit} divides $E$ by the data delivered over the same horizon. The simulator stores the time integrals of awake time, power and motor time, so a sweep of the power values needs no new simulation.
 
 \begin{keybox}[In short]
-Stage~A tries cheap electronic steps first: PACE re-association over THz and Wi-Fi, sleep and Yates power control, then beams; only then does it move APs. Stage~B makes the move itself safe: ESS decides when each AP starts, smart transit picks the better beam on the way, and RA-JPS saves power without slowing users much. In the THz-only model the strongest AP is provably the best association, so no association algorithm is needed there.
+Stage~A tries cheap electronic steps first: PACE re-association over THz and Wi-Fi, sleep and Yates power control, then beams. Only then does it move APs. Stage~B makes the move itself safe: ESS decides when each AP starts, smart transit picks the better beam on the way, and RA-JPS saves power without slowing users much. In the THz-only model the strongest AP is provably the best association, so no association algorithm is needed there.
 \end{keybox}

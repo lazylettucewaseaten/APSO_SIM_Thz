@@ -1,0 +1,14 @@
+\input{_head}
+\begin{tikzpicture}[node distance=5mm and 8mm]
+\node[term] (s) {Start a tier};
+\node[bx,below=of s,text width=52mm] (i) {Create $S$ particles: one at the current\\layout, others near it, seed, random};
+\node[bx,below=of i,text width=52mm] (e) {Score every particle with fitness $F$\\(coverage, movement, clustering)};
+\node[bx,below=of e,text width=52mm] (b) {Update personal best $p^{\text{best}}_i$\\and global best $g^{\text{best}}$};
+\node[bx,below=of b,text width=52mm] (v) {Move particles: new velocity, lock\\dimensions of later tiers, round to grid};
+\node[dec,below=of v] (d) {$T$ iterations\\done?};
+\node[term,below=of d] (r) {Return $g^{\text{best}}$};
+\draw[ar] (s)--(i); \draw[ar] (i)--(e); \draw[ar] (e)--(b); \draw[ar] (b)--(v); \draw[ar] (v)--(d);
+\draw[ar] (d)--node[lbl,left]{yes}(r);
+\draw[ar] (d.east) -- ([xshift=8mm]d.east -| e.east) |- node[lbl,right,pos=0.25]{no} (e.east);
+\end{tikzpicture}
+\end{document}

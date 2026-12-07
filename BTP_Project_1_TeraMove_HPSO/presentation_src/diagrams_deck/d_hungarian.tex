@@ -1,0 +1,11 @@
+\input{_head}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\draw[lgrey] (0,0) rectangle (9,4.6);
+\foreach \n/\x/\y in {a/1.0/1.0,b/2.2/3.6,c/5.0/0.8,d/7.8/3.2}{\node[circle,draw=ink,fill=white,inner sep=2.2pt,line width=0.6pt] (o\n) at (\x,\y) {};}
+\foreach \n/\x/\y in {a/2.4/1.6,b/3.4/3.9,c/6.1/1.9,d/7.0/4.0}{\node[rectangle,fill=ink,inner sep=2.6pt] (n\n) at (\x,\y) {};}
+\foreach \n in {a,b,c,d}{\draw[ar,line width=0.8pt] (o\n)--(n\n);}
+\node[circle,draw=ink,fill=white,inner sep=2.2pt] at (0.4,-0.55) {}; \node[font=\small,anchor=west] at (0.6,-0.55) {current AP position};
+\node[rectangle,fill=ink,inner sep=2.6pt] at (4.2,-0.55) {}; \node[font=\small,anchor=west] at (4.4,-0.55) {new position from Tier 4};
+\node[font=\small,align=left,anchor=west] at (9.3,2.3) {The Hungarian algorithm picks the\\one-to-one matching with the least\\total travel, so no AP crosses the\\room when a nearer one can go.};
+\end{tikzpicture}
+\end{document}

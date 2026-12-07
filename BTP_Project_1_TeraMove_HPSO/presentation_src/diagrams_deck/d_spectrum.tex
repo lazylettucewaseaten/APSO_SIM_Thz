@@ -1,0 +1,13 @@
+\input{_head}
+\begin{tikzpicture}[x=1.45cm,y=1cm]
+% log10(f/GHz) axis from 0 (1 GHz) to 5 (100 THz)
+\draw[ink,line width=0.8pt] (0,0)--(8.4,0);
+\foreach \x/\l in {0/1 GHz,1.4/10 GHz,2.8/100 GHz,4.2/1 THz,5.6/10 THz,7.0/100 THz}{\draw[ink](\x,0.1)--(\x,-0.1);\node[font=\small,anchor=north] at (\x,-0.12){\l};}
+\fill[pgrey,draw=ink] (0.53,0.25) rectangle (1.10,0.95); \node[font=\small,align=center] at (0.82,1.35){Wi-Fi\\2.4--6 GHz};
+\fill[lgrey,draw=ink] (2.03,0.25) rectangle (2.8,0.95); \node[font=\small,align=center] at (2.4,1.35){mmWave\\24--100 GHz};
+\fill[dgrey,draw=ink] (2.8,0.25) rectangle (5.6,0.95); \node[font=\small,text=white] at (4.2,0.6){THz band 0.1--10 THz};
+\fill[pgrey,draw=ink,pattern=north east lines,pattern color=mgrey] (5.6,0.25) rectangle (8.4,0.95); \node[font=\small,fill=white,inner sep=1pt] at (7.0,0.6){infrared, light};
+\draw[ar] (3.47,2.2)--(3.47,1.0); \node[font=\small\bfseries,anchor=south] at (3.47,2.2){this work: 300 GHz, 10 GHz wide};
+\node[lbl,anchor=north] at (4.2,-0.65){more bandwidth $\longrightarrow$ higher data rate, but shorter range and line of sight needed};
+\end{tikzpicture}
+\end{document}

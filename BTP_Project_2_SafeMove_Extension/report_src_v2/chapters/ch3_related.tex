@@ -1,0 +1,20 @@
+\chapter{Related Work}\label{ch:related}
+
+This section places the project among earlier studies. We group them by the question they answer.
+
+\section{Blockage in mmWave and THz Networks}
+Human blockage has been modelled for both millimetre-wave (mmWave) and THz links. Petrov et al.~\cite{petrov2017interference} derive the SINR of THz systems with blockers and directional antennas, and Bilgin et al.~\cite{bilgin2019human} give an indoor human blockage model for the THz band. Two common remedies are to keep links to several APs at the same time and to predict blockage before it happens, for example from camera images. These methods work with fixed APs. They change which AP or beam a user uses, but not where the APs are.
+
+\section{AP Placement and Movable Platforms}
+Placement before deployment is well studied. Baswade et al.~\cite{baswade2018placement} place LTE base stations with a mixed-integer program, and the MILP baseline of our group~\cite{milp2026} follows this approach for THz APs. A layout chosen for an empty floor, however, does not know where the crowd will be.
+
+Moving the transmitter is a second option. Aerial base stations can be placed in 3D for energy-efficient coverage, and movable antennas move the antenna element within a small region. Murakami et al.~\cite{murakami2018movable} show that movable indoor WLAN APs are feasible. TeraMove~\cite{teramove2026} combines THz placement with movable APs and a tiered search. All these works evaluate the positions that the platforms reach. They do not look at the service during the trip, which is a main topic of this project. The idea of ordering changes so that service is never broken is known from other fields, such as the relocation of sensors in mobile sensor networks and consistent rule updates in software-defined networks. Our ESS scheduler applies the same principle to THz APs, where each move changes the interference on every other link.
+
+\section{User Association}
+When a user can reach several APs, the choice of AP decides the load of each AP, and load-aware association has been studied widely for cellular networks. In hybrid Li-Fi and Wi-Fi networks an optical layer that needs line of sight is backed by Wi-Fi~\cite{wu2017lifi}, which is the closest analogue to our THz and Wi-Fi network. Assigning users with different airtime needs to APs with limited airtime is a generalized assignment problem (GAP)~\cite{fleischer2006gap}. Classical tools for the GAP are Lagrangian relaxation, subgradient optimization and ejection-chain search~\cite{yagiura2004ejection}. PACE combines these tools in a fast solver that can also prove that its answer is optimal.
+
+\section{Power Control and Sleep}
+Yates~\cite{yates1995framework} gives an iterative power control framework that finds the smallest powers meeting per-user SINR targets. Base-station sleep is a well-known way to save energy in cellular networks~\cite{feng17}, and power models with a fixed part and a load-dependent part are standard. Above 100~GHz power amplifiers are much less efficient, so the radiated power counts more in the total power draw. These methods usually target a fixed SINR margin. RA-JPS instead sets a separate target for each user that keeps a share of its rate.
+
+\section{Position of this Work}
+The works above protect links with fixed APs, place APs once, move platforms without looking at the service during the move, or control power with a fixed margin. This project combines airtime-aware association over THz and Wi-Fi, minimum-power control with sleep, and physical reconfiguration of THz APs. It also schedules the moves of the APs so that the service during each move is protected.

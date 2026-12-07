@@ -1,0 +1,13 @@
+\chapter{Related Work}
+\label{ch:related}
+
+Earlier work related to this project falls into three areas. These are the planning of AP positions before deployment, the use of swarm methods in wireless networks, and the sensing of crowds that cause blockage.
+
+\section{Placement before deployment}
+Placing base stations and APs is a classical planning problem. Baswade et al.~\cite{baswade18} placed LAA/LTE-U base stations in heterogeneous networks with mixed-integer optimization, and Liu et al.~\cite{liu22} maximised the line-of-sight coverage of mmWave WLANs with several access points. The MILP baseline of this project (Section~\ref{sec:milp}) belongs to this group. Such methods give good initial layouts, but they are solved once and do not react when propagation changes as a crowd forms.
+
+\section{Swarm optimization in wireless networks}
+Particle swarm optimization~\cite{kennedy95} and its variants have been applied to many wireless problems, including the 3D placement of aerial base stations~\cite{alzenad17} and the design of beamformers for massive MIMO systems~\cite{kareem20}. These works optimise placement or communication parameters in one step. They do not separate cheap electronic changes from costly physical ones, and they do not try to keep the physical movement small.
+
+\section{Sensing the crowd}
+The effect of moving people on THz links has been studied analytically, and pedestrian density is known to have a strong effect on outage and SINR~\cite{petrov17}. To react to such blockage the network needs to know where people are, and vision-based learning has been used to predict blockage before it happens~\cite{charan21}. 3D LiDAR point clouds have been used to count and track people indoors at high resolution~\cite{yoon20,romero17}, and they provide exactly the human-density information that TeraMove uses.

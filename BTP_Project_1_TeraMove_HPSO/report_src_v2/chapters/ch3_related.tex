@@ -1,0 +1,19 @@
+\chapter{Related Work}
+\label{ch:related}
+
+Earlier work related to this project falls into four areas. These are the planning of AP positions before deployment, the use of swarm methods in wireless networks, the physical movement of the radio, and the sensing of crowds that cause blockage.
+
+\section{Placement before deployment}
+Placing base stations and APs is a classical planning problem. Baswade et al.~\cite{baswade18} placed LAA/LTE-U base stations in heterogeneous networks with mixed-integer optimization, and similar coverage formulations have been used for mmWave access points. The MILP baseline of this project (Section~\ref{sec:milp}) belongs to this group. Such methods give good initial layouts, but they are solved once and do not react when propagation changes, for example when a crowd forms.
+
+\section{Swarm optimization in wireless networks}
+Particle swarm optimization~\cite{kennedy95} and its variants have been applied to many wireless problems, such as the 3D placement of aerial base stations and the design of beamformers for large antenna arrays. These works optimise placement or communication parameters in one step. They do not separate cheap electronic changes from costly physical ones, and they do not try to keep the physical movement small.
+
+\section{Moving the radio}
+Physical mobility is a second way to follow users. Aerial base stations can move in 3D and plan their paths to serve users, and movable antennas shift the antenna by a few wavelengths to exploit spatial variations of the channel. Closest to our setting, Murakami et al.~\cite{murakami18} studied indoor WLAN APs that move according to the user distribution. None of these combines THz beam adaptation, height change and full repositioning in one escalating scheme driven by human blockage.
+
+\section{Sensing the crowd}
+The effect of moving people on THz links has been studied analytically, and pedestrian density is known to have a strong effect on outage and SINR~\cite{petrov17}. To react to such blockage the network needs to know where people are. 3D LiDAR point clouds have been used to count and track people indoors at high resolution~\cite{yoon20}, and they provide exactly the human-density information that TeraMove uses.
+
+\section{Position of this work}
+The works above either plan the layout once before deployment, optimise placement or beams in a single step, or move the radio without considering THz beams and human blockage. TeraMove brings these pieces together. It combines electronic beam adaptation, vertical adjustment of the AP and full 3D repositioning of indoor THz APs in one scheme that escalates only when the cheaper steps are not enough. The scheme is driven by the human-density map and it explicitly limits how far the APs travel.

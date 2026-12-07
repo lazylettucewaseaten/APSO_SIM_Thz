@@ -1,0 +1,101 @@
+\chapter{Background and Baseline}\label{ch:background}
+
+This section explains the basic ideas that the rest of the report uses. It then summarizes the two earlier works that this project builds on. The MILP placement and TeraMove. It ends with the questions that these works leave open.
+
+\begin{figure}[tbp]
+\centering
+\resizebox{\linewidth}{!}{\input{diagrams/chain.tex}}
+\caption[The research line]{The research line. The MILP gives the starting layout, TeraMove adapts it to the crowd, and this project adds hybrid association, power control and safe, rate-aware moves.}
+\label{fig:chain}
+\end{figure}
+
+\section{THz Communication Basics}
+A THz link loses power in three ways. The first is the free-space path loss, which grows with the square of both distance $d$ and frequency $f$:
+\begin{equation}
+L_{\text{fs}} = 20\log_{10}\frac{4\pi f d}{c}\quad\text{dB},
+\end{equation}
+where $c$ is the speed of light. At 300~GHz and 5~m this is already about 96~dB. The second is molecular absorption, because water vapour absorbs part of the signal. It adds $4.343\,k(f)\,d$~dB, where $k(f)$ is the absorption coefficient. The third is the loss of walls and of people in the path.
+
+To make up for these losses, THz APs use narrow, high-gain beams. A beam that is twice as narrow concentrates the same power into half the angle, so its gain is about 3~dB higher. The receiver also points a narrow beam at its AP.
+
+The quality of a link is measured by the signal to interference plus noise ratio (SINR). If user $u$ is served by AP $a$ and every other AP $b$ transmits on the same channel,
+\begin{equation}
+\mathrm{SINR}_{u,a} = \frac{S_{u,a}}{N_0 + \sum_{b\ne a} S_{u,b}},
+\end{equation}
+where $S_{u,b}$ is the power that $u$ receives from AP $b$ and $N_0$ is the noise power. In words, the wanted signal divided by everything else the receiver hears. A user is covered when its SINR is at least a threshold $\gamma_{\text{th}}$, which is 5~dB in all our work. A covered user gets a link rate given by the Shannon formula, capped by the highest modulation:
+\begin{equation}
+r = B\,\min\big(\log_2(1+\mathrm{SINR}),\ \eta_{\max}\big),
+\end{equation}
+with bandwidth $B = 10$~GHz and cap $\eta_{\max} = 6$~b/s/Hz (64-QAM). The cap is reached at about 18~dB SINR, so the best possible link rate is 60~Gb/s.
+
+\section{Human Blockage}
+A human body is a strong absorber at THz frequencies. Measurements and models report 20~dB or more of loss for one person in the path~\cite{bilgin2019human,petrov2017interference}. Indoor crowds are not random. People gather in groups around desks, doors and displays (Fig.~\ref{fig:crowdphoto}). A link from a ceiling AP to a user passes below head height only in the last few metres, so the people standing near the user decide whether the link survives.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.66\linewidth]{figures/crowd_terminal_color.jpg}
+\caption[An indoor crowd]{An indoor crowd. People form groups, and the bodies near each user block the low part of the THz links. Photo: Larry D.\ Moore, CC BY 4.0, via Wikimedia Commons.}
+\label{fig:crowdphoto}
+\end{figure}
+
+TeraMove describes the crowd by a human-density map. The floor is split into $1\times1$~m cells, and each cell $c$ gets a density $D_h(c)\in[0,1]$. In a real building this map can come from a 3D LiDAR sensor that counts the moving points in each column of space~\cite{teramove2026}. The blockage loss of a link is then
+\begin{equation}
+L_{\text{dyn}} = L_h\Big[1 - \prod_{c'}\big(1 - D_h(c')\,\mathbb{I}_{c'}\big)\Big],
+\label{eq:ldyn}
+\end{equation}
+where the product runs over the cells $c'$ that the link crosses, $\mathbb{I}_{c'} = 1$ when the ray is below head height (1.6~m) in that cell, and $L_h = 20$~dB. In words, each crowded cell on the low part of the path is a chance of being blocked, and the loss grows towards $L_h$ as these chances add up. The density map has a second role. It is also the weight of each cell in the coverage, because users stand where the crowd is.
+
+\section{Baseline 1: MILP Placement}
+The earlier placement work~\cite{milp2026} chooses AP sites for an empty building. Let $W_a \in\{0,1\}$ say whether an AP is placed at candidate site $a$ (a 3D position with an azimuth), and let $Y_{u,a}\in\{0,1\}$ say whether user location $u$ is served by site $a$. The MILP is
+\begin{align}
+\min\ & \textstyle\sum_a W_a \\
+\text{s.t.}\ & \textstyle\sum_a Y_{u,a} = 1,\quad Y_{u,a}\le W_a \quad \forall u, a,\\
+& P^{(u,a)}_{\text{rx}} + M(1-Y_{u,a}) \ge \gamma_{\text{th}}\Big(N_0 + \textstyle\sum_{b\ne a} P^{(u,b)}_{\text{rx}} W_b\Big)\quad\forall u,a.
+\end{align}
+In words, use as few APs as possible, serve every location from exactly one placed AP, and make sure that each served location reaches the SINR threshold, counting the interference of all other placed APs. The large constant $M$ switches the SINR constraint off for pairs that are not used. Because the received powers are computed in advance, the problem stays linear. Solved with HiGHS, it needs 14 APs for full coverage of the empty floor at 5~dB~\cite{teramove2026}.
+
+\section{Baseline 2: TeraMove and the 4-Tier HPSO Cascade}
+TeraMove~\cite{teramove2026} starts from the 14 MILP sites and reacts when the crowd changes. Each time the density map is updated it runs a cascade of four tiers and stops at the first tier that reaches the 90\% coverage target:
+\begin{itemize}
+  \item \textbf{Tier 1 (check):} if the density-weighted coverage is at least 90\%, do nothing.
+  \item \textbf{Tier 2 (beams):} change only the azimuth $\phi_a$ and beamwidth of each AP. This is electronic and instant.
+  \item \textbf{Tier 3 (heights):} also change the mounting height $z_a\in[2.0, 3.0]$~m, a small vertical move.
+  \item \textbf{Tier 4 (full move):} also change $(x_a, y_a)$, so the AP travels on ceiling rails. One particle of the swarm starts from a crowd-aware greedy layout.
+\end{itemize}
+Each tier is searched by a particle swarm in which only the dimensions of that tier may change (a tiered or hierarchical PSO, HPSO). Each particle $i$ is a full layout $x_i$. It moves with velocity
+\begin{equation}
+v_i^{(t+1)} = w\,v_i^{(t)} + c_1 r_1 \big(p_i^{\text{best}} - x_i^{(t)}\big) + c_2 r_2 \big(g^{\text{best}} - x_i^{(t)}\big),\qquad x_i^{(t+1)} = x_i^{(t)} + v_i^{(t+1)} .
+\end{equation}
+In words, each particle keeps part of its old direction, and is pulled towards the best layout it has seen ($p_i^{\text{best}}$) and the best layout the whole swarm has seen ($g^{\text{best}}$), with random weights $r_1, r_2$. TeraMove uses $c_1 = c_2 = 1.5$ and an inertia $w$ that falls from 0.9 to 0.4. The swarm maximizes the fitness
+\begin{equation}
+F = w_c R_{\text{cell}} + w_d R_{\text{density}} + B - \beta M - \gamma C_p,
+\label{eq:tmfit}
+\end{equation}
+where $R_{\text{cell}}$ is the share of covered cells, $R_{\text{density}}$ is the covered share of the crowd, $B = 0.5$ is a bonus when $R_{\text{density}}\ge 0.9$, $M$ is the total AP movement divided by the building size, and $C_p$ penalizes APs that come closer than a minimum spacing. In words, cover as much of the crowd as possible, but prefer layouts that move the APs less and keep them apart.
+
+After the search, the Hungarian algorithm pairs each current AP with one new position so that the total travel distance is the smallest.
+
+\paragraph{Key results of TeraMove.} Table~\ref{tab:tmresults} repeats the main numbers of the TeraMove paper, which this project starts from. A crowd of 9 clusters lowers the coverage of the 14-AP layout from 100\% to 44.0\%. Beam steering and height changes add only 6.8~pp, because the people around each user block the links of the current APs. Only Tier~4 restores the coverage, to 99.0\%, and it moves the APs 83.5~m in total. The Hungarian matching cuts this displacement from 105.0~m to 83.5~m (20.5\% less). Over three consecutive crowd shifts TeraMove keeps the coverage at 98.9\%, while a standard PSO without tiers and seed reaches 59.8\% and a GA 61.5\%.
+
+\begin{table}[tbp]
+\centering
+\caption{TeraMove tier results (mean $\pm$ 95\% CI over 30 crowds), from the TeraMove paper~\cite{teramove2026}.}
+\label{tab:tmresults}
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+\hrow \thead{Tier} & \thead{Coverage (\%)} & \thead{Displ. (m)} & \thead{Actuation (s)} & \thead{Adjustment} \\
+\midrule
+Commissioned layout & 44.0 & 0.0 & 0 & none \\
+Tier 2 & 48.3 $\pm$ 3.2 & 0.0 & 0 & beam steering \\
+Tier 3 & 50.8 $\pm$ 3.1 & 1.4 & 2.9 & height ($z$) \\
+Tier 4 & 99.0 $\pm$ 0.4 & 83.5 & 73.8 & full 3D move \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{What Was Missing}
+TeraMove answers where the APs should go. It looks at only two layouts, the one before the crowd change and the one after the move.
+
+TeraMove leaves several questions open. A move takes about a minute, while re-association and power changes take milliseconds, so cheaper electronic steps should be tried before any AP moves. A user whose THz links are all blocked has no service at all, which calls for a Wi-Fi fallback network. It is also not clear which AP should serve a user, since a load-aware association might serve more users than the strongest-AP rule. During a move all APs leave their users at once and coverage dips before it recovers. After the move, idle APs still transmit at full power and add interference, and lowering the power keeps the coverage but can slow users down. Finally, a move changes the serving AP of many users, and its handovers and energy have not been counted. This project answers these questions with one framework, SafeMove. It combines the TeraMove-H escalation and the PACE association over THz and Wi-Fi, a proof that the strongest AP is the right choice in the THz-only network, coverage-safe move scheduling (ESS) with smart transit, sleep and Yates power control with rate-aware targets (RA-JPS), and an accounting of handovers, data and energy.
+
+These points are not faults of TeraMove. They are the natural next questions once the placement problem is solved. The rest of this report answers them.

@@ -1,0 +1,114 @@
+\chapter{System Model and Problem Formulation}\label{ch:model}
+
+This section describes the building, the crowd, the radio links, the power and energy model and the way a move is simulated. It then states the three problems that the methods of Section~\ref{ch:methods} solve. All parts of SafeMove use the same building and the same 14 MILP AP sites. The framework is evaluated in two models of this building. The hybrid model has individual people and a Wi-Fi layer, and it is used for association and power control over THz and Wi-Fi. The THz-only model is the TeraMove simulator, used unchanged, so that the move control acts on exactly the same layouts and crowds as TeraMove and can be compared with it one to one.
+
+\section{Building and Access Points}
+The building is the $32\times20\times3$~m academic floor used by the MILP and TeraMove works. It has 12 rooms separated by full-height concrete, wooden and glass partitions, plus 1~m high cubicles. A partition adds 30, 20 or 15~dB (concrete, wood, glass) to every ray that crosses it below its height. The floor is divided into $32\times20 = 640$ cells of $1\times1$~m, and a user device is at 1~m height.
+
+The THz network has the 14 APs chosen by the MILP. The state $\theta_a = (x_a, y_a, z_a, \phi_a, \alpha_a)$ of THz AP $a$ is made of its position, height $z_a\in\{2.0, 2.2, \dots, 3.0\}$~m, compass azimuth $\phi_a$ in $45^\circ$ steps, and sector width $\alpha_a$ between $30^\circ$ and $120^\circ$. It transmits at most $P_{\max} = 20$~dBm (0.1~W) on one shared 10~GHz channel at 300~GHz. In the hybrid model each AP rides a ceiling rail inside its own room, and four fixed Wi-Fi APs are added on the 3~m ceiling, one in each of the two large lower rooms and two in the upper hall.
+
+\section{Crowd Model}
+\paragraph{Density map (THz-only model).} As in TeraMove, a crowd is a set of circular clusters of radius 2~m with random centres. The density $D_h(c)$ falls linearly from 1 at a cluster centre to 0 at its edge. The main setting has 9 clusters. The density experiment uses 3, 6, 9 and 12. The map gives both the blockage~\eqref{eq:ldyn} and the weight of each cell in the coverage. For throughput, $N = 50$ users are spread over the cells in proportion to $D_h$, so cell $c$ holds $n_c = N D_h(c) / \sum_{c'} D_h(c')$ users.
+
+\paragraph{Individual people (hybrid model).} The hybrid model draws each person as a vertical cylinder of radius 0.2~m and height 1.6~m. Eighty per cent of the people belong to six Gaussian clusters ($\sigma = 1$~m) and 20\% stand anywhere on the floor. Bodies do not overlap. Each person carries an active device at 1~m height with probability 0.5. These devices are the users. Every person is both a possible user and a blocker.
+
+\section{THz Link}
+For AP $a$ and user $u$ at 3D distance $d$, the path loss in the hybrid model is
+\begin{equation}
+L_{a,u} = 20\log_{10}\frac{4\pi f d}{c} + 4.343\,k(f)\,d + L^{\text{st}}_{a,u} + \min\big(n_{a,u} L_h,\ L_h^{\max}\big) + L_{\text{sb}}\,\mathbf{1}^{\text{sb}}_{a,u}.
+\label{eq:pl}
+\end{equation}
+The terms are, in order. Free-space loss. Molecular absorption with $k = 1.54\times10^{-3}$~m$^{-1}$ (6.68~dB/km, from ITU-R P.676 for indoor air~\cite{itur676}). Wall loss. Body loss, where $n_{a,u}$ is the number of bodies that the ray crosses below 1.6~m, each costing $L_h = 20$~dB up to $L_h^{\max} = 40$~dB. And a 30~dB self-blocking loss when the AP lies behind the user's own body, using the 3GPP region~\cite{3gpp38901}.
+
+\paragraph{Antennas.} An AP radiates a flat-top sector of width $\alpha$ with gain $G_m(\alpha)$, and $g_s = -10$~dBi outside it. The total radiated power must not depend on the beam width, which gives
+\begin{equation}
+G_m(\alpha) = \frac{4\pi - g_s(4\pi - \alpha)}{\alpha}.
+\end{equation}
+In words, a narrower sector puts the same energy into a smaller solid angle, so its gain rises. This gives 13.4, 10.4 and 7.4~dBi for $30^\circ$, $60^\circ$ and $120^\circ$. The device steers a 20~dBi pencil beam at its serving AP. Interference from another AP enters through the device's main lobe only when that AP lies within $10.9^\circ$ of the serving direction.
+
+\paragraph{Model refinements.} While building the hybrid model we re-implemented the physical model from scratch and made it more detailed. Table~\ref{tab:refine} lists the refinements. The later version of the TeraMove simulator adopts the compass convention, the ITU-R absorption value, a beamwidth-dependent gain, the saturating blockage model of~\eqref{eq:ldyn} and cell-centre users. The move control of SafeMove runs on that simulator with the same settings as the TeraMove paper.
+
+\begin{table}[tbp]
+\centering
+\caption{Refinements of the physical model.}
+\label{tab:refine}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{38mm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\hrow \thead{Aspect} & \thead{Refined model} \\
+\midrule
+Azimuth convention & Compass bearings (0 = north, clockwise), as in the MILP output \\
+Antenna gain & Energy-conserving sector gain, so a wider beam has less gain \\
+Molecular absorption & ITU-R P.676 value for indoor air: 6.68~dB/km at 300~GHz \\
+Noise & $N_0 = -174 + 10\log_{10}B + \text{NF} = -64$~dBm with a 10~dB noise figure \\
+Users & Users are people with devices; coverage grids use cell centres \\
+Human blockage & Discrete bodies with an exact ray test; body loss saturates at 40~dB \\
+AP motion & Per-room ceiling rails; Hungarian matching inside each room \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{SINR, Coverage and Rate}
+In the THz-only model we follow TeraMove. Let $P_{c,a}$ be the power that cell $c$ receives from AP $a$ at full power. AP $a$ transmits with a power factor $p_a\in[0,1]$ of $P_{\max}$, and $p_a = 0$ means that the AP sleeps. Since all APs share one channel, the SINR of cell $c$ served by AP $a$ is
+\begin{equation}
+\gamma_{c,a}(\mathbf{p}) = \frac{p_a P_{c,a}}{N_0 + \sum_{b\ne a} p_b P_{c,b}}.
+\label{eq:sinr}
+\end{equation}
+A cell is covered when its SINR reaches $\gamma_{\text{th}} = 5$~dB. The coverage weights each cell by its crowd density:
+\begin{equation}
+C(\mathbf{p}) = \frac{\sum_c D_h(c)\,\mathbb{1}[\gamma_c \ge \gamma_{\text{th}}]}{\sum_c D_h(c)}.
+\end{equation}
+In words, the share of the crowd that is covered. A covered cell has the link rate $r_c = B\min(\log_2(1+\gamma_c), \eta_{\max})$. Each AP gives its $N_a$ users equal airtime, so a user of cell $c$ gets $r_c/\max(N_a,1)$. With fixed links and full buffers this is the same as proportional-fair scheduling. We report the sum throughput, the mean and 5th-percentile user rate, and the share of users below a target $R_{\min} = 5$~Gb/s.
+
+\section{Wi-Fi Link and Airtime}
+In the hybrid model each Wi-Fi AP transmits 20~dBm in its own 160~MHz channel at 6~GHz (802.11ax), so Wi-Fi APs do not interfere with each other. Path loss follows the 3GPP indoor office model~\cite{3gpp38901}, with the non-line-of-sight formula when a wall or a body is in the way. The rate is the two-stream rate of the highest modulation that the received power supports, times a MAC efficiency of 0.7. The best Wi-Fi rate is 1.68~Gb/s.
+
+Every user demands the same rate $R_{\min}$. On AP $a$, user $u$ with link capacity $c_{u,a}$ needs the airtime share
+\begin{equation}
+\tau_{u,a} = R_{\min} / c_{u,a},
+\end{equation}
+and an AP can hand out a total airtime of at most 1. With $x_{u,a}\in\{0,1\}$ the association, the satisfaction is the share of users who receive $R_{\min}$:
+\begin{equation}
+S = \frac{1}{|\mathcal{U}|}\sum_{u,a} x_{u,a}.
+\end{equation}
+
+\section{Power and Energy}
+An awake AP draws $P_{\text{st}} + p_a P_{\max}/\eta_{\text{PA}}$ and a sleeping AP draws $P_{\text{sl}}$. Here $P_{\text{st}}$ covers the baseband, oscillator and converters, and $\eta_{\text{PA}}$ is the power amplifier efficiency. A moving AP's motor adds $P_{\text{act}}$. No measured values exist for a 300~GHz AP, so we use $\eta_{\text{PA}} = 2\%$, $P_{\text{st}} = 2$~W, $P_{\text{sl}} = 0.2$~W and $P_{\text{act}} = 10$~W, and sweep them. At full power each AP draws $2 + 0.1/0.02 = 7$~W, so the 14 APs draw 98~W, and the radio part is 71\% of it. The energy of one adaptation is counted from the start of the move until the crowd changes again, a dwell time of $T_{\text{dw}} = 10$~minutes.
+
+\section{Transition Model}
+TeraMove gives the start layout $L_0$, the end layout $L_1$ and the Hungarian pairing of their APs. AP $i$ starts at time $s_i$ and moves on a straight line at $v = 0.2$~m/s, so its travel time is $\tau_i = \lVert r_i^{1} - r_i^{0}\rVert / v$. An AP that only changes its beam switches instantly at its start time. The crowd is frozen during the move, and the network is evaluated every $\Delta t = 1$~s and at every start and arrival time.
+
+We measure a move with four quantities:
+\begin{itemize}
+  \item \textbf{Lowest coverage and dip:} how far coverage falls below $C_0$, the coverage just before the move.
+  \item \textbf{Outage:} the time, weighted by $D_h$, that a cell covered by $L_1$ at full power is not covered.
+  \item \textbf{Data lost:} $\int_0^T (R_{\text{ref}} - R(t))\,dt$, where $R(t)$ is the sum throughput and $R_{\text{ref}}$ is the sum throughput of $L_1$ at full power, the state that is reached at the end.
+  \item \textbf{Handovers:} a covered cell whose serving AP changes. Each interrupts the user for $t_{\text{HO}} = 20$~ms of beam training.
+\end{itemize}
+
+\section{Problem Formulation}
+\subsection{Problem 1. Association, power and configuration}
+Given the current state $\theta^0$ and a new crowd in the hybrid model, the network solves
+\begin{align}
+\max_{\theta,\,\mathbf{p},\,\mathbf{x}}\ & S(\mathbf{x}) \label{eq:p1}\\
+\text{s.t.}\ & \textstyle\sum_a x_{u,a}\le 1 \ \ \forall u, \qquad \sum_u \tau_{u,a}(\theta,\mathbf{p})\,x_{u,a} \le 1\ \ \forall a, \nonumber\\
+& x_{u,a} = 0 \text{ if } c_{u,a} < R_{\min}, \qquad 0\le p_a\le P_{\max}, \qquad \theta_a \in \Theta_a. \nonumber
+\end{align}
+In words, serve as many users as possible. Each user uses at most one AP. No AP hands out more airtime than it has. A user can only use a link that is fast enough. Powers are limited. And each AP stays on its rail. Among equally good answers we prefer the one that moves the APs least, and then the one with the least power. Even with $\theta$ and $\mathbf{p}$ fixed, deciding whether all users can be served is NP-complete. Two APs with equal links and airtimes $s_u/T$ encode the PARTITION problem. So we need a good heuristic that can also tell us when it is optimal.
+
+\subsection{Problem 2. Power and sleep}
+For a given layout in the THz-only model, choose the powers that use the least network power while every covered crowd cell stays covered and keeps a target SINR $t_c$:
+\begin{equation}
+\min_{\mathbf{p}}\ \sum_a P_{\text{AP}}(p_a) \quad\text{s.t.}\quad \gamma_c(\mathbf{p}) \ge t_c\ \ \forall c\in\mathcal{K},\qquad 0\le p_a\le 1,
+\label{eq:p2}
+\end{equation}
+where $\mathcal{K}$ is the set of crowd cells that are covered at full power. The choice of $t_c$ decides how much throughput is lost. Section~\ref{sec:rajps} gives the rate-aware choice.
+
+\subsection{Problem 3. Move scheduling}
+Choose the start time $s_i$ of every AP so that the move ends early and the coverage never falls below its value before the move:
+\begin{equation}
+\min_{\mathbf{s}\ge 0}\ \max_i\,(s_i + \tau_i) \quad\text{s.t.}\quad C(t; \mathbf{s}) \ge C_0 \ \ \forall t\in[0, T].
+\label{eq:p3}
+\end{equation}
+In words, finish as soon as possible without ever making the users worse off than before the move started. Moving all APs at once ($s_i = 0$) is the fastest but breaks the constraint. Moving one AP at a time is slow and can still break it.
+
+\paragraph{Why the problems can be solved one after the other.} Problem~3 is checked at full power. Power control that never lowers coverage (Problem~2 with $t_c\ge\gamma_{\text{th}}$) can then be applied at every time step without breaking the schedule. Association, finally, follows from the powers in the THz-only model (Section~\ref{sec:proof}). This is what lets SafeMove split one large problem into a schedule, a beam choice and a power rule.

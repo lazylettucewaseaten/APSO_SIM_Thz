@@ -1,16 +1,16 @@
 \chapter{System Model and Problem Formulation}\label{ch:model}
 
-This chapter describes the building, the crowd, the radio links, the power and energy model and the way a move is simulated. It then states the three problems that the methods of Chapter~\ref{ch:methods} solve. Both stages use the same building and the same 14 MILP AP sites. Stage~A (TeraMove-H) uses a refined model with individual people and a Wi-Fi layer. Stage~B (SafeMove) uses the TeraMove simulator unchanged, so that it acts on exactly the same layouts and crowds as TeraMove and can be compared with it one to one.
+This section describes the building, the crowd, the radio links, the power and energy model and the way a move is simulated. It then states the three problems that the methods of Section~\ref{ch:methods} solve. Both stages use the same building and the same 14 MILP AP sites. Stage~A (TeraMove-H) uses a refined model with individual people and a Wi-Fi layer. Stage~B (SafeMove) uses the TeraMove simulator unchanged, so that it acts on exactly the same layouts and crowds as TeraMove and can be compared with it one to one.
 
 \section{Building and Access Points}
 The building is the $32\times20\times3$~m academic floor used by the MILP and TeraMove works. It has 12 rooms separated by full-height concrete, wooden and glass partitions, plus 1~m high cubicles. A partition adds 30, 20 or 15~dB (concrete, wood, glass) to every ray that crosses it below its height. The floor is divided into $32\times20 = 640$ cells of $1\times1$~m, and a user device is at 1~m height.
 
-The THz network has the 14 APs chosen by the MILP. The state of THz AP $a$ is $\theta_a = (x_a, y_a, z_a, \phi_a, \alpha_a)$: its position, height $z_a\in\{2.0, 2.2, \dots, 3.0\}$~m, compass azimuth $\phi_a$ in $45^\circ$ steps, and sector width $\alpha_a$ between $30^\circ$ and $120^\circ$. It transmits at most $P_{\max} = 20$~dBm (0.1~W) on one shared 10~GHz channel at 300~GHz. In Stage~A each AP rides a ceiling rail inside its own room. Stage~A also adds four fixed Wi-Fi APs on the 3~m ceiling: one in each of the two large lower rooms and two in the upper hall.
+The THz network has the 14 APs chosen by the MILP. The state of THz AP $a$ is $\theta_a = (x_a, y_a, z_a, \phi_a, \alpha_a)$: its position, height $z_a\in\{2.0, 2.2, \dots, 3.0\}$~m, compass azimuth $\phi_a$ in $45^\circ$ steps, and sector width $\alpha_a$ between $30^\circ$ and $120^\circ$. It transmits at most $P_{\max} = 20$~dBm (0.1~W) on one shared 10~GHz channel at 300~GHz. In Stage~A each AP rides a ceiling rail inside its own room. Stage~A also adds four fixed Wi-Fi APs on the 3~m ceiling. One in each of the two large lower rooms and two in the upper hall.
 
 \section{Crowd Model}
-\paragraph{Density map (Stage B).} As in TeraMove, a crowd is a set of circular clusters of radius 2~m with random centres. The density $D_h(c)$ falls linearly from 1 at a cluster centre to 0 at its edge. The main setting has 9 clusters; the density experiment uses 3, 6, 9 and 12. The map gives both the blockage~\eqref{eq:ldyn} and the weight of each cell in the coverage. For throughput, $N = 50$ users are spread over the cells in proportion to $D_h$, so cell $c$ holds $n_c = N D_h(c) / \sum_{c'} D_h(c')$ users.
+\paragraph{Density map (Stage B).} As in TeraMove, a crowd is a set of circular clusters of radius 2~m with random centres. The density $D_h(c)$ falls linearly from 1 at a cluster centre to 0 at its edge. The main setting has 9 clusters. The density experiment uses 3, 6, 9 and 12. The map gives both the blockage~\eqref{eq:ldyn} and the weight of each cell in the coverage. For throughput, $N = 50$ users are spread over the cells in proportion to $D_h$, so cell $c$ holds $n_c = N D_h(c) / \sum_{c'} D_h(c')$ users.
 
-\paragraph{Individual people (Stage A).} TeraMove-H draws each person as a vertical cylinder of radius 0.2~m and height 1.6~m. Eighty per cent of the people belong to six Gaussian clusters ($\sigma = 1$~m) and 20\% stand anywhere on the floor~\cite{haenggi2012stochastic}. Bodies do not overlap. Each person carries an active device at 1~m height with probability 0.5; these devices are the users. Every person is both a possible user and a blocker.
+\paragraph{Individual people (Stage A).} TeraMove-H draws each person as a vertical cylinder of radius 0.2~m and height 1.6~m. Eighty per cent of the people belong to six Gaussian clusters ($\sigma = 1$~m) and 20\% stand anywhere on the floor~\cite{haenggi2012stochastic}. Bodies do not overlap. Each person carries an active device at 1~m height with probability 0.5. These devices are the users. Every person is both a possible user and a blocker.
 
 \section{THz Link}
 For AP $a$ and user $u$ at 3D distance $d$, the path loss in Stage~A is
@@ -18,7 +18,7 @@ For AP $a$ and user $u$ at 3D distance $d$, the path loss in Stage~A is
 L_{a,u} = 20\log_{10}\frac{4\pi f d}{c} + 4.343\,k(f)\,d + L^{\text{st}}_{a,u} + \min\big(n_{a,u} L_h,\ L_h^{\max}\big) + L_{\text{sb}}\,\mathbf{1}^{\text{sb}}_{a,u}.
 \label{eq:pl}
 \end{equation}
-The terms are, in order: free-space loss; molecular absorption with $k = 1.54\times10^{-3}$~m$^{-1}$ (6.68~dB/km, from ITU-R P.676 for indoor air~\cite{itur676}); wall loss; body loss, where $n_{a,u}$ is the number of bodies that the ray crosses below 1.6~m, each costing $L_h = 20$~dB up to $L_h^{\max} = 40$~dB; and a 30~dB self-blocking loss when the AP lies behind the user's own body, using the 3GPP region~\cite{3gpp38901}.
+The terms are, in order. Free-space loss. Molecular absorption with $k = 1.54\times10^{-3}$~m$^{-1}$ (6.68~dB/km, from ITU-R P.676 for indoor air~\cite{itur676}). Wall loss. Body loss, where $n_{a,u}$ is the number of bodies that the ray crosses below 1.6~m, each costing $L_h = 20$~dB up to $L_h^{\max} = 40$~dB. And a 30~dB self-blocking loss when the AP lies behind the user's own body, using the 3GPP region~\cite{3gpp38901}.
 
 \paragraph{Antennas.} An AP radiates a flat-top sector of width $\alpha$ with gain $G_m(\alpha)$, and $g_s = -10$~dBi outside it. The total radiated power must not depend on the beam width, which gives
 \begin{equation}
@@ -82,20 +82,20 @@ We measure a move with four quantities:
   \item \textbf{Lowest coverage and dip:} how far coverage falls below $C_0$, the coverage just before the move.
   \item \textbf{Outage:} the time, weighted by $D_h$, that a cell covered by $L_1$ at full power is not covered.
   \item \textbf{Data lost:} $\int_0^T (R_{\text{ref}} - R(t))\,dt$, where $R(t)$ is the sum throughput and $R_{\text{ref}}$ is the sum throughput of $L_1$ at full power, the state that is reached at the end.
-  \item \textbf{Handovers:} a covered cell whose serving AP changes; each interrupts the user for $t_{\text{HO}} = 20$~ms of beam training.
+  \item \textbf{Handovers:} a covered cell whose serving AP changes. Each interrupts the user for $t_{\text{HO}} = 20$~ms of beam training.
 \end{itemize}
 
 \section{Problem Formulation}
-\subsection{Problem 1: association, power and configuration (Stage A)}
+\subsection{Problem 1. Association, power and configuration (Stage A)}
 Given the current state $\theta^0$ and a new crowd, the network solves
 \begin{align}
 \max_{\theta,\,\mathbf{p},\,\mathbf{x}}\ & S(\mathbf{x}) \label{eq:p1}\\
 \text{s.t.}\ & \textstyle\sum_a x_{u,a}\le 1 \ \ \forall u, \qquad \sum_u \tau_{u,a}(\theta,\mathbf{p})\,x_{u,a} \le 1\ \ \forall a, \nonumber\\
 & x_{u,a} = 0 \text{ if } c_{u,a} < R_{\min}, \qquad 0\le p_a\le P_{\max}, \qquad \theta_a \in \Theta_a. \nonumber
 \end{align}
-In words: serve as many users as possible; each user uses at most one AP; no AP hands out more airtime than it has; a user can only use a link that is fast enough; powers are limited; and each AP stays on its rail. Among equally good answers we prefer the one that moves the APs least, and then the one with the least power. Even with $\theta$ and $\mathbf{p}$ fixed, deciding whether all users can be served is NP-complete: two APs with equal links and airtimes $s_u/T$ encode the PARTITION problem~\cite{garey1979computers}. So we need a good heuristic that can also tell us when it is optimal.
+In words: serve as many users as possible. Each user uses at most one AP. No AP hands out more airtime than it has. A user can only use a link that is fast enough. Powers are limited. And each AP stays on its rail. Among equally good answers we prefer the one that moves the APs least, and then the one with the least power. Even with $\theta$ and $\mathbf{p}$ fixed, deciding whether all users can be served is NP-complete. Two APs with equal links and airtimes $s_u/T$ encode the PARTITION problem~\cite{garey1979computers}. So we need a good heuristic that can also tell us when it is optimal.
 
-\subsection{Problem 2: power and sleep (Stage B)}
+\subsection{Problem 2. Power and sleep (Stage B)}
 For a given layout, choose the powers that use the least network power while every covered crowd cell stays covered and keeps a target SINR $t_c$:
 \begin{equation}
 \min_{\mathbf{p}}\ \sum_a P_{\text{AP}}(p_a) \quad\text{s.t.}\quad \gamma_c(\mathbf{p}) \ge t_c\ \ \forall c\in\mathcal{K},\qquad 0\le p_a\le 1,
@@ -103,12 +103,12 @@ For a given layout, choose the powers that use the least network power while eve
 \end{equation}
 where $\mathcal{K}$ is the set of crowd cells that are covered at full power. The choice of $t_c$ decides how much throughput is lost. Section~\ref{sec:rajps} gives the rate-aware choice.
 
-\subsection{Problem 3: move scheduling (Stage B)}
+\subsection{Problem 3. Move scheduling (Stage B)}
 Choose the start time $s_i$ of every AP so that the move ends early and the coverage never falls below its value before the move:
 \begin{equation}
 \min_{\mathbf{s}\ge 0}\ \max_i\,(s_i + \tau_i) \quad\text{s.t.}\quad C(t; \mathbf{s}) \ge C_0 \ \ \forall t\in[0, T].
 \label{eq:p3}
 \end{equation}
-In words: finish as soon as possible without ever making the users worse off than before the move started. Moving all APs at once ($s_i = 0$) is the fastest but breaks the constraint; moving one AP at a time is slow and can still break it.
+In words: finish as soon as possible without ever making the users worse off than before the move started. Moving all APs at once ($s_i = 0$) is the fastest but breaks the constraint. Moving one AP at a time is slow and can still break it.
 
 \paragraph{Why the problems can be solved one after the other.} Problem~3 is checked at full power. Power control that never lowers coverage (Problem~2 with $t_c\ge\gamma_{\text{th}}$) can then be applied at every time step without breaking the schedule. Association, finally, follows from the powers in the THz-only model (Section~\ref{sec:proof}). This is what lets SafeMove split one large problem into a schedule, a beam choice and a power rule.

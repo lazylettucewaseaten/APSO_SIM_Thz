@@ -1,0 +1,25 @@
+\input{_head}
+\begin{tikzpicture}[x=1.1cm,y=1.1cm]
+\fill[pgrey] (-0.6,3.0) rectangle (8.6,3.2); \draw[ink,line width=0.6pt] (-0.6,3.0)--(8.6,3.0);
+\node[lbl,anchor=south west] at (6.6,3.2) {ceiling, 3.0 m};
+\draw[ink,line width=0.8pt] (-0.6,0)--(8.6,0); \node[lbl,anchor=north east] at (8.6,0) {floor};
+% AP
+\fill[ink] (7.6,2.6) rectangle (8.0,2.9); \draw[ink] (7.8,2.9)--(7.8,3.0);
+\node[font=\small,anchor=west] at (8.05,2.75) {AP, $z_a$};
+% user
+\fill[dgrey] (0.2,0.85) rectangle (0.5,1.0); \draw[ink,line width=0.6pt] (0.35,0)--(0.35,0.85);
+\node[font=\small,anchor=east] at (0.15,0.92) {user, $z_u = 1.0$ m};
+% head height line
+\draw[mgrey,dashed] (-0.6,1.6)--(8.6,1.6); \node[lbl,anchor=south west] at (-0.6,1.6) {head height $h_{\text{human}} = 1.6$ m};
+% ray
+\coordinate (U) at (0.5,0.95); \coordinate (A) at (7.6,2.65);
+\coordinate (X) at ($(U)!{(1.6-0.95)/(2.65-0.95)}!(A)$);
+\draw[ink,line width=1.6pt] (U)--(X); \draw[ink,line width=0.6pt,dashed] (X)--(A);
+% people
+\foreach \px in {1.2,2.1,7.0}{
+  \fill[lgrey,draw=dgrey] (\px-0.17,0) rectangle (\px+0.17,1.4); \fill[lgrey,draw=dgrey] (\px,1.5) circle (0.12);}
+\draw[decorate,decoration={brace,amplitude=5pt,mirror},dgrey] (0.5,-0.12)--(3.21,-0.12);
+\node[lbl,align=center,anchor=north] at (1.85,-0.3) {part of the link a person can block};
+\node[font=\small,align=left,anchor=west] at (3.6,0.7) {A body on this part of the ray adds\\about $L_h = 20$ dB of loss};
+\end{tikzpicture}
+\end{document}

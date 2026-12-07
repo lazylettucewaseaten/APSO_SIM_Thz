@@ -8,8 +8,9 @@
 |---|---|
 | Team | Arpit Kumar (12340350), Saurav Gupta (12341940) |
 | Supervisor | Dr. Anand M. Baswade |
-| Report | [`Report.pdf`](Report.pdf) |
+| Report | [`Report_v4.pdf`](Report_v4.pdf) (latest, source in `report_src_v4/`) · earlier versions [`Report_v3.pdf`](Report_v3.pdf), [`Report_v2.pdf`](Report_v2.pdf) and [`Report.pdf`](Report.pdf) |
 | Presentation | [`Presentation.pptx`](Presentation.pptx) (PDF: [`Presentation.pdf`](Presentation.pdf)) |
+| Project paper | [`Paper_v2.pdf`](Paper_v2.pdf) (latest, source in `paper/project_paper_v2/`) · earlier version [`Paper.pdf`](Paper.pdf) |
 | Papers | SafeMove: [`paper/main.pdf`](paper/main.pdf) · TeraMove-H: [`paper/teramove_h/main.pdf`](paper/teramove_h/main.pdf) · Association proof: [`paper/association_proof/association_proof.pdf`](paper/association_proof/association_proof.pdf) |
 
 ## Summary
@@ -56,7 +57,7 @@ accounting), the association proof, 67 tests, two papers, the report and the sli
 ```
 BTP_Project_2_SafeMove_Extension/
 ├── README.md                  this file
-├── Report.pdf                 B.Tech project report (47 pages)
+├── Report.pdf                 B.Tech project report (45 pages)
 ├── Presentation.pptx / .pdf   final presentation (30 min)
 ├── baseline/                  MILP placement study (prior work)
 │   ├── milp_code/             MILP code (PuLP): SINR/coverage, beamwidth, height, mobility studies
@@ -75,7 +76,7 @@ BTP_Project_2_SafeMove_Extension/
 ├── paper/                     SafeMove paper (main.tex/pdf, numbers.tex, figures)
 │   ├── teramove_h/            TeraMove-H paper
 │   └── association_proof/     proof that the strongest AP is the optimal association
-├── results/                   RESULTS.md, RESULTS_detailed.md, figures (colour), figures_grey (book style)
+├── results/                   RESULTS.md, RESULTS_detailed.md, figures (colour)
 ├── docs/                      design notes (approach, plans, technical note) and research notes
 ├── report_src/                LaTeX source of the report, TikZ diagrams, figure script
 └── presentation_src/          slide builder (python-pptx), diagrams, charts, photos
@@ -100,7 +101,7 @@ BTP_Project_2_SafeMove_Extension/
 | `code/teramove_ext/run.py` | Stage B experiments (Tiers, Temporal, Density; 240 moves) |
 | `code/teramove_ext/make_assets.py` | Stage B figures and detailed results tables |
 | `code/teramove_ext/make_paper.py` | `paper/numbers.tex` and the SafeMove paper figures |
-| `report_src/make_figures.py` | Grey figures of the report and slides |
+| `report_src/make_figures.py` | Colour figures of the report |
 | `presentation_src/build_deck.py` | Builds `Presentation.pptx` |
 
 ## Setup and how to run
@@ -138,13 +139,13 @@ Single experiments: `--exp legacy main regime temporal assoc sensing`. Environme
 Report and slides (from the project folder):
 
 ```bash
-python report_src/make_figures.py                          # grey charts from the stored JSON
+python report_src/make_figures.py                          # report charts from the stored JSON
 cd report_src && pdflatex main.tex && pdflatex main.tex    # Report
 cd ../presentation_src && sh build_diagrams.sh && python build_deck.py   # Presentation.pptx
 soffice --headless --convert-to pdf ../Presentation.pptx --outdir ..    # Presentation.pdf
 ```
 
-The report and slides use the free font *EB Garamond*.
+The report uses Times (as in IEEE publications). The slides use the free font *EB Garamond*.
 
 ## Results at a glance
 

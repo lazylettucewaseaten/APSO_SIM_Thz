@@ -1,0 +1,79 @@
+\chapter{Implementation and Simulation Setup}\label{ch:impl}
+
+This section describes how the simulation setup was built and run, which parameters are used, which experiments are run, and how the metrics and statistics are computed.
+
+\section{Simulation Setup}
+All methods are implemented in Python~3. NumPy and SciPy are used for numerics, the HiGHS solver through SciPy solves the exact association program and the linear bounds, Numba speeds up the ray and blockage geometry, and Matplotlib draws the figures.
+
+The framework is evaluated in two simulators that share one building, one set of 14 MILP AP sites and one rate model with the same bandwidth and spectral efficiency cap. The hybrid simulator was written from scratch for this project. It contains the refined physical model, the discrete human bodies, the Wi-Fi layer, the association algorithms and the TeraMove-H escalation. The move simulator is built on top of the TeraMove simulator and its experiment code, which are used without any change. We checked that it reproduces the TeraMove coverages exactly, with a largest difference of 0.0 in all three experiments, so every move result is computed on the same layouts and crowds as TeraMove.
+
+The key data structure of the move simulator is the gain matrix $G[a, c]$, the power that cell $c$ receives from AP $a$ at full power with the current crowd. Ray tracing through walls and the crowd is the slow part, so the simulator caches the part that does not depend on the beam, per AP position and crowd. Switching a beam or changing a power is then cheap, which makes it possible to check a move second by second and to replay it many times inside ESS.
+
+\section{Parameters}
+Table~\ref{tab:params} lists the parameters. The TeraMove values are kept as they are. The power, user and rate values have no validated source for a 300~GHz AP, so they are marked as assumptions and swept.
+
+\begin{table}[tbp]
+\centering
+\caption{Simulation parameters. Values in brackets are sweeps.}
+\label{tab:params}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{62mm}@{}}
+\toprule
+\hrow \thead{Parameter} & \thead{Value} \\
+\midrule
+\multicolumn{2}{@{}l}{Common} \\
+Floor, cell size & $32\times20\times3$~m, $1\times1$~m (640 cells) \\
+THz APs, frequency, bandwidth & 14 (MILP sites), 300~GHz, 10~GHz \\
+Maximum transmit power & 20~dBm (0.1~W) per AP \\
+SINR threshold, spectral efficiency cap & 5~dB, 6~b/s/Hz (4.5, 8) \\
+Noise & $-64$~dBm \\
+Coverage target $\eta$ & 90\% \\
+\midrule
+\multicolumn{2}{@{}l}{Association and power control (hybrid model)} \\
+People, devices & 120 (60 to 240), each active with probability 0.5 \\
+Demand $R_{\min}$ & 1~Gb/s (0.1, 0.25, 0.5, 2) \\
+Body loss, cap; self-blocking & 20~dB per body, 40~dB; 30~dB \\
+Wi-Fi APs & 4, 20~dBm, 160~MHz at 6~GHz, 2 streams \\
+GA & population 40, BLX-0.5, budget $U = 1600$ evaluations \\
+Fitness weights & 0.6, 0.4, bonus 0.5, $\beta = 0.25$, $\gamma = 0.3$ \\
+\midrule
+\multicolumn{2}{@{}l}{Move control (THz-only model)} \\
+Crowd & 9 circular clusters of radius 2~m (3, 6, 9, 12) \\
+Users $N$ & 50 (20, 100); scaled with clusters in Density \\
+Rate floor $R_{\min}$ & 5~Gb/s (1, 10) \\
+Share kept $\rho$, during / after the move & 100\% / 90\% (50 to 95\%) \\
+PA efficiency $\eta_{\text{PA}}$ & 2\% (1, 5, 20\%) \\
+Static, sleep, actuator power & 2~W (0.5, 5), 0.2~W, 10~W (2, 30) \\
+Crowd dwell time, handover interruption & 10~min (2, 60), 20~ms (5, 100) \\
+AP speed, time step & 0.2~m/s, 1~s \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Experiments}
+\subsection{Hybrid association and power control}
+TeraMove-H is evaluated in the hybrid model in six experiments over 30 seeds.
+\begin{itemize}
+  \item \textbf{E1, model check.} Coverage of the MILP layout on the empty floor under the refined model, and the commissioning step.
+  \item \textbf{E2, main comparison.} 120 people at 1~Gb/s. Static network, Wi-Fi only, TeraMove, THz-only cascade, threshold offload, flat PSO, flat GA, TeraMove-H and four ablations.
+  \item \textbf{E3, regime map.} 5 demands $\times$ 4 crowd sizes.
+  \item \textbf{E4, temporal.} 6 epochs in which crowd clusters drift 1.5~m per epoch.
+  \item \textbf{E5, association optimality.} 1800 instances solved by greedy, PACE and the exact ILP.
+  \item \textbf{E6, sensing error.} Gaussian position error of 0, 0.25, 0.5 and 1~m in the optimizer's view of the crowd.
+\end{itemize}
+Under the refined model, the MILP layout with 60$^\circ$ beams covers 66.2\% of the empty floor. We therefore re-tune its azimuths, widths and heights once for the empty building, keeping the MILP positions. This raises the empty-floor coverage to 100\%, and this commissioned layout is the start of every experiment in the hybrid model.
+
+\subsection{Move control}
+The move control is evaluated on the three TeraMove experiments with the same seeds and crowds. Each experiment gives a set of moves, each with a start layout $L_0$, an end layout $L_1$ and a crowd.
+\begin{itemize}
+  \item \textbf{Tiers.} 30 crowds of 9 clusters and the Tier-4 move from the commissioned layout. Power control is also run on the layout of every tier.
+  \item \textbf{Temporal.} 30 seeds $\times$ 3 consecutive crowd shifts, 90 moves. Each starts from the layout left by the previous shift.
+  \item \textbf{Density.} 3, 6, 9 and 12 clusters, 30 crowds each, 120 moves.
+\end{itemize}
+This gives 240 moves in total. On every move we simulate five schedules, each with its transit rule. These are TeraMove (all APs at once, plain transit, full power), one at a time, waves, all at once with smart transit and RA-JPS, and SafeMove (ESS, smart transit and RA-JPS). We also run every power rule on $L_0$ and $L_1$. These rules are full power, sleep only, JPS with a uniform margin of 0 to 13~dB, a rate floor only, and RA-JPS with $\rho$ from 50\% to 100\%.
+
+\section{Metrics and Statistics}
+Each result is the mean over independent seeds, with a 95\% confidence interval from the Student-$t$ distribution. All methods see the same crowds and draw from the same random streams (common random numbers), so we compare them with the paired Wilcoxon signed-rank test. The main metrics are coverage and satisfaction, the lowest coverage, dip, outage, data lost, duration and handovers of a move, the network power, the sum and 5th-percentile throughput, and the energy and energy per bit.
+
+\section{How the Results Are Produced}
+No number in this report or in the papers is typed by hand. Every experiment writes its raw results to JSON files. Separate scripts compute the statistics from these files and write the tables, the figures and the numbers quoted in the text. The move experiments take about 25 minutes in total, and ESS plans one move in 34.1~s on average on one CPU core for its three AP orders. The experiments in the hybrid model take about 1.4 hours on 22 cores.

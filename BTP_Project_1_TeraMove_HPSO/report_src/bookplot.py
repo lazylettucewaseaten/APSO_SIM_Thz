@@ -1,4 +1,4 @@
-"""Black, white and grey chart style shared by the reports and the slides.
+"""IEEE-style colour chart style for the report figures (Times-like font, IEEE palette).
 
 Usage:
     import bookplot as bp
@@ -14,31 +14,34 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib import font_manager  # noqa: E402
 
-for f in ("/usr/share/fonts/truetype/ebgaramond/EBGaramond12-Regular.ttf",
-          "/usr/share/fonts/truetype/ebgaramond/EBGaramond12-Bold.ttf",
-          "/usr/share/fonts/truetype/ebgaramond/EBGaramond12-Italic.ttf"):
+for f in ("/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+          "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
+          "/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf"):
     if Path(f).exists():
         font_manager.fontManager.addfont(f)
 
-INK = "#141414"
+INK = "#1C2B39"
 DGREY = "#4d4d4d"
 MGREY = "#8c8c8c"
-LGREY = "#d1d1d1"
+LGREY = "#d9d9d9"
 PGREY = "#efefef"
-GREYS = ["#1f1f1f", "#6b6b6b", "#a6a6a6", "#d6d6d6", "#f2f2f2"]   # dark to light fills
+TARGET = "#BA0C2F"            # IEEE red, used for the 90 % target line
+BLUE, ORANGE, GREEN, RED, SLATE = "#00629B", "#E87722", "#78BE20", "#BA0C2F", "#7F8C99"
+RAMP = ["#A9CBE0", "#5DA3CC", "#2C7FB8", "#00629B"]   # light to dark IEEE blue
+GREYS = [BLUE, ORANGE, GREEN, "#A9CBE0", PGREY]
 HATCHES = ["", "///", "...", "xx", "\\\\\\"]
 LINESTYLES = ["-", "--", "-.", ":", (0, (5, 1, 1, 1, 1, 1))]
 MARKERS = ["o", "s", "^", "D", "v", "P"]
 
 plt.rcParams.update({
-    "font.family": "EB Garamond",
+    "font.family": "Liberation Serif",
     "font.size": 11,
     "axes.titlesize": 12,
     "axes.labelsize": 11,
     "xtick.labelsize": 10,
     "ytick.labelsize": 10,
     "legend.fontsize": 9.5,
-    "axes.edgecolor": DGREY,
+    "axes.edgecolor": "#333333",
     "axes.labelcolor": INK,
     "axes.linewidth": 0.7,
     "axes.spines.top": False,
@@ -48,8 +51,8 @@ plt.rcParams.update({
     "grid.linewidth": 0.5,
     "grid.linestyle": "-",
     "axes.axisbelow": True,
-    "xtick.color": DGREY,
-    "ytick.color": DGREY,
+    "xtick.color": "#333333",
+    "ytick.color": "#333333",
     "text.color": INK,
     "legend.frameon": False,
     "lines.linewidth": 1.6,
@@ -61,9 +64,9 @@ plt.rcParams.update({
     "savefig.pad_inches": 0.04,
     "pdf.fonttype": 42,
     "mathtext.fontset": "custom",
-    "mathtext.rm": "EB Garamond",
-    "mathtext.it": "EB Garamond:italic",
-    "mathtext.bf": "EB Garamond:bold",
+    "mathtext.rm": "Liberation Serif",
+    "mathtext.it": "Liberation Serif:italic",
+    "mathtext.bf": "Liberation Serif:bold",
 })
 
 

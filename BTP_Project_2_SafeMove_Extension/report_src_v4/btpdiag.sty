@@ -1,0 +1,27 @@
+% btpdiag.sty -- black and white TikZ styles for the report diagrams.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{btpdiag}[2026/12/06 black and white]
+\RequirePackage{xcolor}
+\definecolor{ink}{gray}{0}
+\definecolor{dgrey}{gray}{0.45}
+\definecolor{mgrey}{gray}{0.55}
+\definecolor{lgrey}{gray}{0.80}
+\definecolor{pgrey}{gray}{0.93}
+\definecolor{ieeeblue}{gray}{0}
+\definecolor{ieeedark}{gray}{0}
+\definecolor{ieeelight}{gray}{1}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.misc,fit,calc,backgrounds,patterns,decorations.pathreplacing}
+\tikzset{
+  bx/.style={draw=black,line width=0.6pt,rounded corners=1pt,fill=white,align=center,inner sep=5pt,minimum height=9mm,font=\small,execute at begin node={\hyphenpenalty=10000}},
+  bxg/.style={bx,fill=pgrey},
+  bxd/.style={bx,fill=lgrey,line width=0.9pt},
+  bxl/.style={bx,dashed},
+  dec/.style={draw=black,line width=0.6pt,diamond,aspect=2.2,inner sep=1.5pt,align=center,font=\small,fill=white,execute at begin node={\hyphenpenalty=10000}},
+  term/.style={draw=black,line width=0.6pt,rounded rectangle,align=center,inner sep=5pt,minimum height=8mm,font=\small,fill=white},
+  ar/.style={-{Stealth[length=2.4mm,width=1.8mm]},line width=0.6pt,draw=black},
+  ard/.style={ar,dashed},
+  lbl/.style={font=\footnotesize,text=black},
+  grp/.style={draw=black,line width=0.5pt,dashed,rounded corners=2pt,inner sep=6pt},
+}
+\endinput

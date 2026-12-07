@@ -1,0 +1,16 @@
+% Smart transit loop at each time step of a move.
+\begin{tikzpicture}[node distance=5mm and 7mm]
+\node[bx, text width=32mm] (pos) {Place every AP on its straight path at time $t$ (0.2 m/s)};
+\node[dec, right=of pos, text width=24mm] (sw) {moving AP still on old beam?};
+\node[bx, right=of sw, text width=32mm] (try) {Try its new beam; keep it if coverage rises (once only)};
+\node[bx, below=16mm of try, text width=32mm] (ra) {RA-JPS on the gains at time $t$ ($\rho = 100\%$)};
+\node[bx, left=of ra, text width=34mm] (srv) {Strongest AP serves each cell; record coverage, rate, handovers};
+\node[term, left=of srv, text width=20mm] (nx) {$t \leftarrow t + 1$ s};
+\draw[ar] (pos) -- (sw);
+\draw[ar] (sw) -- node[lbl, above] {yes} (try);
+\draw[ar] (sw.south) -- ++(0,-3mm) node[lbl, right, pos=0.5] {no} -| ([xshift=-8mm]ra.north);
+\draw[ar] ([xshift=6mm]try.south) -- ([xshift=6mm]ra.north);
+\draw[ar] (ra) -- (srv);
+\draw[ar] (srv) -- (nx);
+\draw[ar] (nx) -- (pos);
+\end{tikzpicture}

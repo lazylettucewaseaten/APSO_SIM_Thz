@@ -3,7 +3,7 @@
 All numbers below come from the raw simulation results in
 `code/teramove_eval/results_short/*.json` (30 independent seeds per experiment).
 They are computed by `code/teramove_eval/make_short_assets.py` (paper) and
-`report_src/make_figures.py` (grey figures in `figures_grey/`). Values are means; where shown,
+`report_src/make_figures.py` (figures in `figures/`). Values are means; where shown,
 `±` is the half-width of the 95 % Student-t confidence interval. Paired comparisons use the
 two-sided Wilcoxon signed-rank test on the same crowds.
 
@@ -24,7 +24,7 @@ Setup in short: 32 m × 20 m × 3 m floor of the IIT Bhilai engineering building
 | Peak SINR gain from variable AP height (2.0–3.0 m) | +20 % |
 | Empty-floor coverage of the commissioned layout in our simulator | 97.5 % |
 
-Figure: `figures_grey/grey_thz_sinr_heatmap.png`, `figures_grey/fig_milp.png`.
+Figure: `figures/map_thz_sinr_heatmap.png`, `figures/fig_milp.png`.
 
 ## 2. Effect of a crowd on the static layout
 
@@ -98,7 +98,7 @@ Figures: `fig_density.png`, `fig_tradeoff.png`.
 
 Commissioned layout → crowd arrives → coverage 41.2 % → TeraMove re-angles and moves the APs by
 75.4 m in total → coverage 97.6 %.
-Figures: `grey_fig2a_aps_before.png` … `grey_fig2f_sinr_after.png`.
+Figures: `map_fig2a_aps_before.png` … `map_fig2f_sinr_after.png`.
 
 ## 7. Optimizer convergence (extended evaluation)
 
@@ -113,7 +113,7 @@ Figure: `fig_convergence.png`.
 
 | Path | Content |
 |---|---|
-| `figures_grey/` | Grey, book-style figures used in the report and slides |
+| `figures/` | Colour figures used in the report |
 | `earlier_studies/` | Plots, logs and tables from the first prototype phase (July–September 2026): fitness-weight configurations A–D, greedy vs swarm, interactive runs. Superseded by the final evaluation above. |
 | `media/TeraMove_demo.mp4` | Screen recording of the interactive demonstration |
 | `../code/teramove_eval/results_short/` | Raw JSON results of the final evaluation |

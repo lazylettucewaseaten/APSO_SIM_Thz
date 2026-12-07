@@ -1,4 +1,4 @@
-"""Grey, book-style charts for the report, the slides and results/figures_grey.
+"""Colour charts (IEEE palette) for the report and results/figures.
 
 Every value is read from the stored simulation results (no new simulation):
   code/teramove_ext/results/*.json   SafeMove (240 moves)
@@ -6,7 +6,7 @@ Every value is read from the stored simulation results (no new simulation):
 
 Run from the project folder:
   <python> report_src/make_figures.py
-Writes report_src/figures/<name>.pdf/.png, results/figures_grey/<name>.png and
+Writes report_src/figures/<name>.pdf/.png and results/figures/<name>.png (the slide
 presentation_src/charts/<name>.png.
 """
 import json
@@ -27,9 +27,9 @@ from teramove_ext import config as X  # noqa: E402
 import bookplot as bp  # noqa: E402  (imported after make_assets so its style wins)
 
 OUT = ROOT / "report_src" / "figures"
-GREY = ROOT / "results" / "figures_grey"
+GREY = ROOT / "results" / "figures"
 SLIDES = ROOT / "presentation_src" / "charts"
-for d in (OUT, GREY, SLIDES):
+for d in (OUT, GREY):
     d.mkdir(parents=True, exist_ok=True)
 
 ci, th_energy = A.ci, A.thr_energy
@@ -47,7 +47,6 @@ def th(e, arm, k):
 def save(fig, name):
     bp.save(fig, OUT / name)
     shutil.copy(OUT / f"{name}.png", GREY / f"{name}.png")
-    shutil.copy(OUT / f"{name}.png", SLIDES / f"{name}.png")
 
 
 def vlabel(ax, bars, vals, fs, size=8.5, suffix=""):
@@ -75,7 +74,7 @@ MV_EV = A.MOVING                            # the 240 moves
 TRACE_ROWS = (("parallel", "act", "TeraMove: all APs move at once", 0),
               ("parallel_smart", "rp", "All at once + smart transit + RA-JPS", 1),
               (A.PROP, "rp", "SafeMove: ESS + smart transit + RA-JPS", 2))
-TRACE_STYLE = ((bp.MGREY, "--", 1.6), (bp.DGREY, "-.", 1.4), (bp.INK, "-", 2.0))
+TRACE_STYLE = ((bp.ORANGE, "--", 1.6), (bp.RED, "-.", 1.4), (bp.BLUE, "-", 2.0))
 
 
 def fig_move_trace():
@@ -91,7 +90,7 @@ def fig_move_trace():
             m, h = mean_trace(TV, s, v, key, grid, scale)
             col, ls, lw = TRACE_STYLE[i]
             ax.plot(grid, m, color=col, ls=ls, lw=lw, label=lab)
-            ax.fill_between(grid, m - h, m + h, color=bp.LGREY, alpha=0.45, lw=0)
+            ax.fill_between(grid, m - h, m + h, color=col, alpha=0.15, lw=0)
         rl = "Coverage before the move" if key == "cov_trace" else "Final layout at full power"
         ax.axhline(ref, color=bp.INK, lw=0.8, ls=":", label=rl)
         ax.set_xlabel("Time since the move started (s)")
@@ -132,15 +131,15 @@ def fig_schedules():
 
 def fig_power_front():
     AF = A.AFTER
-    fams = (("Uniform SINR margin", [f"m{m:g}" for m in A.TH.THR_MARGINS_DB] + ["rp"], bp.MGREY, "--", "o"),
-            ("Rate floor only", [f"rate{r:g}" for r in A.TH.RATE_SWEEP_GBPS], bp.DGREY, ":", "^"),
-            ("RA-JPS (share kept + rate floor)", [f"ra{r:g}" for r in X.KEEP_SE_SWEEP] + ["rp"], bp.INK, "-", "D"))
+    fams = (("Uniform SINR margin", [f"m{m:g}" for m in A.TH.THR_MARGINS_DB] + ["rp"], bp.ORANGE, "--", "o"),
+            ("Rate floor only", [f"rate{r:g}" for r in A.TH.RATE_SWEEP_GBPS], bp.RED, ":", "^"),
+            ("RA-JPS (share kept + rate floor)", [f"ra{r:g}" for r in X.KEEP_SE_SWEEP] + ["rp"], bp.BLUE, "-", "D"))
     fig, ax = bp.figure(6.0, 3.6)
     for lab, names, col, ls, mk in fams:
         x = [100 * np.mean([1 - a[v]["net_w"] / a["full"]["net_w"] for a in AF]) for v in names]
         y = [ci(np.array(A.rel(AF, v, "sum")) * 100) for v in names]
         ax.errorbar(x, [m for m, _ in y], yerr=[h for _, h in y], color=col, ls=ls, marker=mk,
-                    ms=5, lw=1.4, capsize=2, mfc="white" if col != bp.INK else bp.INK, label=lab)
+                    ms=5, lw=1.4, capsize=2, mfc="white" if col != bp.BLUE else bp.BLUE, label=lab)
     ax.plot([0], [0], marker="*", color=bp.INK, ms=12, ls="none", label="Full power (TeraMove)")
     for v, txt, off in ((A.MV, "3 dB margin", (-40, -22)), (A.RA, "RA-JPS, ρ = 90%", (40, 14)),
                         ("rp", "ρ = 100%", (-10, -30))):
@@ -259,8 +258,8 @@ def fig_per_experiment():
 
 
 def fig_dip_cdf():
-    rows = (("Tm", "TeraMove (all at once)", bp.MGREY, "--"), ("Seq", "One at a time", bp.DGREY, ":"),
-            ("Ps", "All at once + smart + RA-JPS", bp.DGREY, "-."), ("Pr", "SafeMove", bp.INK, "-"))
+    rows = (("Tm", "TeraMove (all at once)", bp.ORANGE, "--"), ("Seq", "One at a time", bp.RED, ":"),
+            ("Ps", "All at once + smart + RA-JPS", bp.GREEN, "-."), ("Pr", "SafeMove", bp.BLUE, "-"))
     fig, ax = bp.figure(6.0, 3.3)
     for a, lab, col, ls in rows:
         d = np.sort([100 * max(0.0, e["sched"]["parallel"]["cov_before"] - th(e, a, "cov_min")) for e in MV_EV])
@@ -348,14 +347,14 @@ def fig_h_assoc():
 def fig_h_regime():
     rows = load_h("regime")
     rmins = sorted({r["r_min"] for r in rows})
-    meth = (("thz_only", "THz-only cascade", bp.MGREY, ":", "s"), ("naive", "Threshold offload", bp.DGREY, "--", "^"),
-            ("proposed", "TeraMove-H", bp.INK, "-", "o"), ("ga", "Flat GA", bp.DGREY, "-.", "D"))
+    meth = (("thz_only", "THz-only cascade", bp.SLATE, ":", "s"), ("naive", "Threshold offload", bp.ORANGE, "--", "^"),
+            ("proposed", "TeraMove-H", bp.BLUE, "-", "o"), ("ga", "Flat GA", bp.RED, "-.", "D"))
     fig, ax = bp.figure(6.0, 3.3)
     for m, lab, col, ls, mk in meth:
         y = [100 * np.mean([r["satisfaction"] for r in rows if r["method"] == m and r["r_min"] == rm])
              for rm in rmins]
         ax.plot(range(len(rmins)), y, color=col, ls=ls, marker=mk, ms=5, lw=1.6, label=lab,
-                mfc="white" if col != bp.INK else bp.INK)
+                mfc="white" if col != bp.BLUE else bp.BLUE)
     ax.set_xticks(range(len(rmins)))
     ax.set_xticklabels([f"{r / 1e9:g}" for r in rmins])
     ax.set_xlabel("Demand per user $R_{\\min}$ (Gb/s)")
@@ -364,15 +363,14 @@ def fig_h_regime():
     save(fig, "h_regime")
 
 
-# ------------------------------------------------------------------ grey maps from the existing PDFs
-def grey_maps():
-    for src, name in ((ROOT / "code" / "teramove_ext" / "figures" / "fig_crowd_map.pdf", "crowd_map_grey"),
-                      (ROOT / "paper" / "teramove_h" / "figures" / "layout.pdf", "h_layout_grey"),
-                      (ROOT / "paper" / "teramove_h" / "figures" / "regime.pdf", "h_regime_map_grey")):
-        subprocess.run(["pdftoppm", "-gray", "-r", "300", "-png", "-singlefile", str(src), str(OUT / name)],
+# ------------------------------------------------------------------ colour maps from the existing PDFs
+def colour_maps():
+    for src, name in ((ROOT / "code" / "teramove_ext" / "figures" / "fig_crowd_map.pdf", "crowd_map"),
+                      (ROOT / "paper" / "teramove_h" / "figures" / "layout.pdf", "h_layout"),
+                      (ROOT / "paper" / "teramove_h" / "figures" / "regime.pdf", "h_regime_map")):
+        subprocess.run(["pdftoppm", "-r", "300", "-png", "-singlefile", str(src), str(OUT / name)],
                        check=True)
         shutil.copy(OUT / f"{name}.png", GREY / f"{name}.png")
-        shutil.copy(OUT / f"{name}.png", SLIDES / f"{name}.png")
 
 
 # ------------------------------------------------------------------ larger single charts for the slides
@@ -435,6 +433,6 @@ if __name__ == "__main__":
     fig_h_power()
     fig_h_assoc()
     fig_h_regime()
-    grey_maps()
-    slide_charts()
+    colour_maps()
+    # slide_charts() renders the grey slide charts into presentation_src/charts; the slides are kept as they are
     print("figures written to", OUT)

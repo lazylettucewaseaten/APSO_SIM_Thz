@@ -1,0 +1,450 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,shapes.geometric,calc}
+
+\newtheorem{proposition}{Proposition}
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\renewcommand{\algorithmicensure}{\textbf{Output:}}
+\pdfinfo{/Title (SafeMove: User Association, Power Control and Coverage-Safe Move Scheduling for Movable Indoor THz Access Points)
+ /Author (Arpit Kumar, Saurav Gupta, Anand M. Baswade)}
+
+\begin{document}
+
+\title{SafeMove: User Association, Power Control and\\ Coverage-Safe Move Scheduling for Movable\\ Indoor THz Access Points}
+
+\author{\IEEEauthorblockN{Arpit Kumar, Saurav Gupta, and Anand M. Baswade}
+\IEEEauthorblockA{Department of Computer Science and Engineering, Indian Institute of Technology Bhilai, India\\
+Email: \{arpitk, sauravg, anand\}@iitbhilai.ac.in}}
+
+\maketitle
+
+\begin{abstract}
+Terahertz (THz) access points (APs) can give indoor users tens of gigabits per second, but a person in the beam can cut a link by 20~dB or more. Movable APs on ceiling rails restore the coverage that a crowd takes away. Earlier work places the APs with a mixed-integer linear program (MILP) and adapts them with TeraMove, a 4-tier cascade of beam steering, height changes and full moves searched by a tiered particle swarm. This paper studies what a network should do before, during and after such a move. First, we add a Wi-Fi layer and pose user association under per-AP airtime budgets as a generalized assignment problem. Our solver PACE reaches the exact optimum in 99.4\% of 1800 instances (greedy: 84.1\%) and proves its own optimality in 82.3\% of them. With minimum-power control and an escalation that tries re-association, power and beams before any move, 84.4\% of users get 1~Gb/s against 44.8\% for the static network, with 62.1\% less THz transmit power. Second, we prove that with a single shared channel and an SINR threshold of 0~dB or more, the strongest AP is the optimal and unique association. Third, rate-aware joint power control and sleep (RA-JPS) saves 25.1\% of network power for a 3.1\% throughput loss, against 8.8\% for a uniform 3~dB margin. Fourth, an earliest-safe-start (ESS) scheduler with smart transit keeps coverage at or above its pre-move value in 99\% of 240 moves, against 4\% when all APs move at once. It cuts outage by 18.5\% and lost data by 15.1\% for a move only 1.04 times as long, and uses 22.1\% less energy per delivered bit.
+\end{abstract}
+
+\begin{IEEEkeywords}
+THz communication, movable access points, human blockage, user association, power control, sleep mode, move scheduling, energy efficiency
+\end{IEEEkeywords}
+
+\section{Introduction}
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize, node distance=3.5mm and 4.5mm,
+  base/.style={rounded corners=2pt, align=center, minimum height=9mm, inner sep=2.5pt, line width=0.6pt, text=black},
+  old/.style={base, draw=black, fill=white},
+  new/.style={base, draw=black, fill=black!8, line width=0.9pt},
+  dec/.style={diamond, aspect=2, draw=black, fill=white, inner sep=1pt, align=center, line width=0.6pt},
+  ar/.style={-{Stealth[length=2mm,width=1.6mm]}, line width=0.6pt, draw=black},
+  grp/.style={draw=black, dashed, rounded corners=3pt, inner sep=3pt},
+  lbl/.style={font=\scriptsize, text=black}]
+\node[old, text width=17mm] (crowd) {Crowd change\\(density map)};
+\node[old, text width=16mm, right=of crowd] (chk) {Tier 1:\\coverage check};
+\node[new, text width=21mm, right=7mm of chk] (pace) {Re-associate\\PACE, THz + Wi-Fi};
+\node[new, text width=19mm, right=of pace] (pw) {Sleep + min.\\power (Yates)};
+\node[old, text width=16mm, right=of pw] (bm) {Beams only\\(azimuth, width)};
+\node[dec, right=6mm of bm] (d) {target\\met?};
+\node[old, text width=14mm, right=6mm of d] (srv) {Serve users};
+\node[old, text width=24mm, below=9mm of bm] (mech) {Move: HPSO tiers +\\Hungarian, $L_0\!\rightarrow\!L_1$};
+\node[new, text width=19mm, left=7mm of mech] (ra) {RA-JPS\\$\rho=100\%$ in move};
+\node[new, text width=19mm, left=of ra] (tr) {Smart transit\\beam + power / s};
+\node[new, text width=17mm, left=of tr] (ess) {ESS\\start time $s_i$};
+\node[new, text width=21mm, left=11mm of ess] (st) {Steady state on $L_1$\\RA-JPS, $\rho=90\%$};
+\begin{scope}[on background layer]
+\node[grp, fit=(pace)(pw)(bm), label={[lbl]above:Electronic steps (milliseconds)}] (ga) {};
+\node[grp, fit=(ess)(tr)(ra), label={[lbl]below:Coverage-safe move (strongest-AP association, Prop.~1)}] (gb) {};
+\end{scope}
+\draw[ar] (crowd) -- (chk);
+\draw[ar] (chk) -- node[lbl, above] {$<$90\%} (ga);
+\draw[ar] (pace) -- (pw);
+\draw[ar] (pw) -- (bm);
+\draw[ar] (ga) -- (d);
+\draw[ar] (d) -- node[lbl, above] {yes} (srv);
+\draw[ar] (d) |- node[lbl, right, pos=0.25] {no} (mech);
+\draw[ar] (mech) -- (gb);
+\draw[ar] (ess) -- (tr);
+\draw[ar] (tr) -- (ra);
+\draw[ar] (gb) -- node[lbl, above] {arrived} (st);
+\end{tikzpicture}}
+\caption{Overall framework. White blocks come from the MILP and TeraMove work. Grey blocks with heavy borders are new. Electronic steps run first. If APs must move, ESS, smart transit and RA-JPS protect the users during the move.}
+\label{fig:pipeline}
+\end{figure*}
+
+Sixth-generation (6G) applications such as immersive extended reality and holographic calls need tens of gigabits per second per user. The THz band has the bandwidth that such rates need~\cite{akyildiz2014thz,rappaport2019above100}. THz links, however, behave almost like light. They need narrow beams and a clear line of sight (LoS), and one person between the AP and the user can add 20~dB or more of loss~\cite{bilgin2019human,petrov2017interference}. Indoors, the people who use the network are also the main cause of blockage.
+
+Our group has studied this problem in two steps. A MILP chooses the 3D positions, heights and beam directions of the APs for an empty building with as few APs as possible~\cite{milp2026}. TeraMove~\cite{teramove2026} then lets the layout react to the crowd. When a sensed crowd lowers the coverage below 90\%, it steers the beams, then changes the AP heights, and as a last step moves the APs on ceiling rails. A tiered particle swarm optimizer (HPSO) searches each tier, and the Hungarian algorithm pairs old and new AP positions. In dense crowds TeraMove restores the coverage from 44.0\% to 99.0\%.
+
+TeraMove judges an adaptation only by the layout it reaches. Three further questions arise in a deployment. The first is whether cheaper electronic steps, such as re-association, a Wi-Fi fallback or lower power, can solve the problem before any AP moves, and which AP should then serve each user. The second concerns the users while the APs travel, since a full move at 0.2~m/s takes more than a minute. The third is how much power can be saved when a crowd leaves many APs idle while they still transmit at full power, and what this saving costs in throughput.
+
+This paper answers these questions with a framework that keeps the MILP and TeraMove placement unchanged. We first present TeraMove-H, a hybrid THz and Wi-Fi extension. Its escalation tries re-association, then sleep and power control, then beams, and moves APs only as a last step. Association under airtime budgets is a generalized assignment problem (GAP), and our solver PACE finds the optimum in 99.4\% of 1800 instances within a millisecond. We then prove that in the single-channel THz model with an SINR threshold of 0~dB or more, at most one AP can serve a location, so the strongest-AP rule is the optimal and unique association. Next, we propose RA-JPS, a joint power control and sleep method based on Yates' framework whose per-user targets keep a share of each user's rate. It saves 25.1\% of network power for a 3.1\% throughput loss. Finally, we propose ESS with smart transit, a move scheduler that gives each AP the earliest start time at which coverage stays at its pre-move value. Together with RA-JPS it forms SafeMove, which holds this guarantee in 99\% of 240 moves with a move 1.04 times as long as moving all APs at once. We evaluate coverage, throughput, handovers and energy before, during and after every move.
+
+\section{Related Work}\label{sec:related}
+Petrov et al.~\cite{petrov2017interference} derive the SINR of THz systems with blockers and directional antennas, and Bilgin et al.~\cite{bilgin2019human} model indoor human blockage at THz. These works change the beam or the serving AP but keep the APs in place. Mixed-integer programs place base stations before deployment~\cite{baswade2018placement,milp2026}. Movable platforms include movable indoor WLAN APs~\cite{murakami2018movable} and movable antennas~\cite{zhu2024movable}. TeraMove~\cite{teramove2026} combines THz placement with movable APs and a tiered search, and its Hungarian matching cuts the total travel of a full move from 105.0~m to 83.5~m. These works evaluate the positions that the platforms reach, not the service during the move.
+
+Hybrid Li-Fi and Wi-Fi networks back an LoS layer with Wi-Fi~\cite{wu2017lifi}, which is the closest analogue to our THz and Wi-Fi network. Assigning users with different airtime needs to APs with limited airtime is a GAP~\cite{fleischer2006gap}. Lagrangian relaxation and ejection chains~\cite{yagiura2004ejection} are classical tools for it. PACE combines them in a fast solver that can also prove that its answer is optimal.
+
+Yates~\cite{yates1995framework} gives iterative power control that meets per-user SINR targets with the smallest powers. Convergence holds for any standard interference function, which includes the per-AP maximum over user targets used here. Base-station sleep~\cite{feng17} and power models with a static and a load-dependent part~\cite{bjornson15} are standard. Above 100~GHz the power amplifier (PA) efficiency is low~\cite{rappaport2019above100}, so the radiated power counts more. These methods usually target a fixed SINR margin, while RA-JPS sets a rate-aware target per user. To our knowledge no earlier work combines airtime-aware hybrid association, power control and sleep, and a schedule of THz AP moves that protects service during the move.
+
+\section{System Model and Problems}\label{sec:model}
+\subsection{Building, APs and Crowd}
+The building is a $32\times20\times3$~m academic floor with 12 rooms, full-height concrete, wooden and glass partitions (30, 20 and 15~dB) and 1~m cubicles. It is divided into 640 cells of $1\times1$~m, and devices are at 1~m height. The network has the 14 THz APs chosen by the MILP. AP $a$ has a position, a height $z_a\in[2.0,3.0]$~m, a compass azimuth $\phi_a$ in $45^\circ$ steps and a sector width $\alpha_a\in[30^\circ,120^\circ]$. It transmits at most $P_{\max}=20$~dBm on one shared 10~GHz channel at 300~GHz. The sector gain conserves the radiated power, $G_m(\alpha)=(4\pi-g_s(4\pi-\alpha))/\alpha$ with side-lobe gain $g_s=-10$~dBi, so a narrower beam has a higher gain.
+
+The crowd is described by a human-density map $D_h(c)\in[0,1]$ per cell. As in TeraMove, it is a set of circular clusters of 2~m radius (9 in the main setting). The map sets both the blockage and the weight of each cell in the coverage. For the hybrid study we also use a model with discrete people. Each person is a cylinder of radius 0.2~m and height 1.6~m, 80\% of people belong to six Gaussian clusters, and each person carries an active device with probability 0.5.
+
+\subsection{Link, Coverage and Rate}
+The path loss contains free-space loss, molecular absorption of 6.68~dB/km at 300~GHz as in TeraMove, wall loss and a human blockage loss
+\begin{equation}
+L_{\text{dyn}} = L_h\Big[1-\textstyle\prod_{c'}\big(1-D_h(c')\,\mathbb{I}_{c'}\big)\Big],
+\label{eq:ldyn}
+\end{equation}
+where the product runs over the cells that the ray crosses, $\mathbb{I}_{c'}=1$ when the ray is below head height in cell $c'$, and $L_h=20$~dB. In the discrete-body model each crossed body adds 20~dB up to 40~dB. Let $P_{c,a}$ be the power that cell $c$ receives from AP $a$ at full power, and let $p_a\in[0,1]$ be the power factor of AP $a$ ($p_a=0$ means sleep). All THz APs share one channel, so the SINR of cell $c$ served by AP $a$ is
+\begin{equation}
+\gamma_{c,a}(\mathbf{p}) = \frac{p_a P_{c,a}}{N_0 + \sum_{b\ne a} p_b P_{c,b}}.
+\label{eq:sinr}
+\end{equation}
+A cell is covered when $\gamma_c\ge\gamma_{\text{th}}=5$~dB. The coverage is the covered share of the crowd, $C(\mathbf{p}) = \sum_c D_h(c)\,\mathbb{1}[\gamma_c\ge\gamma_{\text{th}}]/\sum_c D_h(c)$. A covered cell has the link rate $r_c=B\min(\log_2(1+\gamma_c),\eta_{\max})$ with $B=10$~GHz and $\eta_{\max}=6$~b/s/Hz, which is reached at about 18~dB. $N=50$ users are spread over the cells in proportion to $D_h$. Each AP gives its $N_a$ users equal airtime, so a user gets $r_c/\max(N_a,1)$. With full buffers this equals proportional-fair scheduling.
+
+\subsection{Wi-Fi Layer and Airtime}
+In the hybrid study, four Wi-Fi APs on the ceiling transmit 20~dBm in separate 160~MHz channels at 6~GHz. Their rate follows the 3GPP indoor model~\cite{3gpp38901} and peaks at 1.68~Gb/s. Every user demands a rate $R_{\min}$. On AP $a$, user $u$ with link capacity $c_{u,a}$ needs the airtime share $\tau_{u,a}=R_{\min}/c_{u,a}$, and an AP can give out a total airtime of at most 1. The satisfaction $S$ is the share of users who receive $R_{\min}$.
+
+\subsection{Power, Energy and Moves}
+An awake AP draws $P_{\text{st}}+p_aP_{\max}/\eta_{\text{PA}}$ and a sleeping AP draws $P_{\text{sl}}$~\cite{bjornson15}. A moving AP adds the motor power $P_{\text{act}}$. No measured values exist for a 300~GHz AP, so we assume $\eta_{\text{PA}}=2\%$, $P_{\text{st}}=2$~W, $P_{\text{sl}}=0.2$~W and $P_{\text{act}}=10$~W and sweep them. At full power the 14 APs draw 98~W.
+
+TeraMove gives a start layout $L_0$, an end layout $L_1$ and the Hungarian pairing of their APs. AP $i$ starts at time $s_i$ and moves on a straight line at 0.2~m/s, so its travel time is $\tau_i$. The crowd is frozen during the move, which is evaluated every second. We measure the lowest coverage and the dip below $C_0$, the coverage just before the move. We also measure the outage, which is the time that a cell covered by $L_1$ is not covered, the data lost against $L_1$ at full power, and the handovers, each of which interrupts a user for 20~ms.
+
+\subsection{Problems}
+The first problem (P1) is association. For a fixed configuration, it serves as many users as possible:
+\begin{equation}
+\begin{aligned}
+\max_{\mathbf{x}\in\{0,1\}}\ & \textstyle\sum_{u,a} x_{u,a}\\
+\text{s.t.}\ & \textstyle\sum_a x_{u,a}\le1\ \forall u,\quad \sum_u \tau_{u,a}x_{u,a}\le1\ \forall a,\\
+& x_{u,a}=0 \text{ if } c_{u,a}<R_{\min}.
+\end{aligned}
+\label{eq:p1}
+\end{equation}
+Each user uses at most one AP, and no AP gives out more airtime than it has. Even deciding whether all users can be served is NP-complete, since two equal APs encode the PARTITION problem.
+
+The second problem (P2) is power control and sleep. For a given layout, it uses the least network power while every covered crowd cell $c\in\mathcal{K}$ keeps an SINR target $t_c\ge\gamma_{\text{th}}$:
+\begin{equation}
+\min_{0\le p_a\le1}\ \textstyle\sum_a P_{\text{AP}}(p_a)\quad\text{s.t.}\quad \gamma_c(\mathbf{p})\ge t_c\ \ \forall c\in\mathcal{K}.
+\label{eq:p2}
+\end{equation}
+
+The third problem (P3) is move scheduling. It finishes the move early without making users worse off than before it:
+\begin{equation}
+\min_{\mathbf{s}\ge0}\ \max_i\,(s_i+\tau_i)\quad\text{s.t.}\quad C(t;\mathbf{s})\ge C_0\ \ \forall t\in[0,T].
+\label{eq:p3}
+\end{equation}
+Moving all APs at once ($s_i=0$) is fastest but breaks the constraint. Moving one AP at a time is slow and can still break it.
+
+\section{Proposed Framework}\label{sec:method}
+Fig.~\ref{fig:pipeline} shows the framework. When the coverage check of TeraMove finds the target missed, the electronic steps run first. These are re-association over THz and Wi-Fi with PACE, then sleep and minimum power, then beam changes. They change no hardware and take milliseconds. Only if they fail do the APs move. The mechanical stage of TeraMove gives $L_0$ and $L_1$. ESS then decides when each AP starts, smart transit picks the beam of a moving AP, and RA-JPS sets the powers at every second. After all APs arrive, the network runs on $L_1$ with RA-JPS until the crowd changes again.
+
+\subsection{Hybrid Association with Airtime Budgets (PACE)}
+For a fixed configuration, P1 is a maximum GAP with unit profits~\cite{fleischer2006gap}. Each user is an item and each AP a bin of size 1. A simple greedy method assigns pairs in order of airtime. It can fail when a user with other options takes the last airtime of an AP that another user needs. PACE (price-guided association with certified ejection chains) improves on it with three elements.
+
+The first element is a slot cut. Let $K_a$ be the largest $n$ such that the $n$ smallest airtimes on AP $a$ sum to at most 1. No association can put more than $K_a$ users on AP $a$. This cut is not implied by the linear relaxation and tightens the bound below.
+
+The second element is a price for airtime. With an airtime price $\lambda_a\ge0$ and a slot price $\nu_a\ge0$ per AP,
+\begin{equation}
+\begin{aligned}
+L(\boldsymbol\lambda,\boldsymbol\nu)={}&\textstyle\sum_a(\lambda_a+K_a\nu_a)\\
+&+\textstyle\sum_u\max\big(0,\,\max_a(1-\lambda_a\tau_{u,a}-\nu_a)\big)
+\end{aligned}
+\label{eq:dual}
+\end{equation}
+is an upper bound on the number of users that any association can serve. Each user picks the AP with the cheapest priced cost $\lambda_a\tau_{u,a}+\nu_a$, so a crowded AP becomes expensive and pushes users elsewhere. If an association serves $n$ users and $L<n+1$, it is certified optimal.
+
+The third element is the ejection chain. An unserved user can enter AP $a$ by pushing out a served user, who moves to an AP with free airtime (depth 1) or pushes out a third user in turn (depth 2). A chain serves one more user and drops nobody, like an augmenting path in matching~\cite{yagiura2004ejection}.
+
+PACE (Algorithm~\ref{alg:pace}) starts from the greedy answer, so it never serves fewer users. It improves the answer with ejection chains and with greedy passes in the order of the priced cost, and it lowers the bound with projected subgradient steps. It stops as soon as the bound certifies optimality. One dual step costs $O(KM)$ for $K$ users and $M$ APs.
+
+\begin{algorithm}[t]
+\caption{PACE association}
+\label{alg:pace}
+\begin{algorithmic}[1]
+\Require airtimes $\tau_{u,a}$ of all feasible user--AP pairs (THz and Wi-Fi)
+\Ensure association $\mathbf{x}$
+\State $\mathbf{x}\gets$ greedy by smallest airtime, then depth-1 chains
+\State $n\gets$ users served
+\State compute slot limits $K_a$, set $\boldsymbol\lambda,\boldsymbol\nu\gets\mathbf{0}$
+\For{$k=1$ \textbf{to} 200}
+  \State each user picks AP $\arg\min_a(\lambda_a\tau_{u,a}+\nu_a)$
+  \If{$L(\boldsymbol\lambda,\boldsymbol\nu)<n+1$} \Return $\mathbf{x}$ \Comment{certified}
+  \EndIf
+  \State subgradient step on $\boldsymbol\lambda,\boldsymbol\nu$, projected to $\ge0$
+  \State every 5 steps: greedy in priced-cost order + chains, keep if better
+\EndFor
+\State apply depth-2 ejection chains
+\State \Return $\mathbf{x}$
+\end{algorithmic}
+\end{algorithm}
+
+With the association fixed, every THz AP without users is switched off and the users are re-associated, for up to three rounds. A round is kept only if $S$ does not fall. If AP $a$ has airtime load $L_a=\sum_{u}\tau_{u,a}x_{u,a}\le1$, each of its users can slow down by the factor $L_a$ and still receive $R_{\min}$. This gives the SINR target $\gamma_u=\max(\gamma_{\text{th}},2^{c_{u,a}L_a/B}-1)$. Yates' standard interference function~\cite{yates1995framework} then lowers every AP to the smallest power that meets the hardest target among its users. The current powers already meet all targets, so the iteration only goes down. Power control therefore never loses a served user and never breaks an airtime budget.
+
+The escalation stops at the first step whose satisfaction reaches $\eta=0.9$. Step T0 is re-association at full power, T1 adds sleep and minimum power, T2 searches over beams only, and M searches over the full AP state on per-room rails followed by Hungarian matching in each room. The searches maximize $F=0.6S+0.4Q+0.5\,\mathbb{1}[S\ge\eta]-\beta M-\gamma C_p$. Here $Q$ rewards link quality before a user is fully served, $M$ is the normalized displacement and $C_p$ is the anti-clustering penalty of TeraMove ($\beta=0.25$, $\gamma=0.3$), with $S$ and $Q$ from PACE. Each search is a real-coded genetic algorithm (GA) with BLX-0.5 crossover and a budget of $U=1600$ evaluations for T2 and $3U$ for M. If the PACE bound shows that no association at the current geometry can reach $\eta$, the escalation is provably needed.
+
+\subsection{Association in the THz-only Model}\label{sec:proof}
+During and after a move we use the TeraMove model, where all APs are THz APs on one channel. Here association has a short answer.
+
+\begin{proposition}
+If $\gamma_{\text{th}}\ge1$ (0~dB), then for every layout and every power vector at most one AP gives cell $c$ an SINR of at least $\gamma_{\text{th}}$. Serving every cell by its strongest AP therefore maximizes the coverage, and no other association does as well.
+\end{proposition}
+\begin{IEEEproof}
+Let $S_a=p_aP_{c,a}$. Suppose two APs $a\ne b$ both reach $\gamma_{\text{th}}\ge1$. AP $b$ is part of the interference seen with $a$, so \eqref{eq:sinr} gives $S_a\ge\gamma_{\text{th}}(N_0+S_b+\dots)>S_b$. In the same way $S_b>S_a$, a contradiction. So at most one AP reaches the threshold. All APs share the same total received power and noise, so the SINR grows with the own signal, and the AP that reaches the threshold, if any, is the strongest.
+\end{IEEEproof}
+
+A serving AP must be stronger than everything else the user hears, and two APs cannot each be stronger than the other. The proof uses only two facts. The threshold is at least 0~dB, and all APs share one channel and transmit all the time. It holds for every MILP and TeraMove layout, every crowd and every power vector, including sleeping APs. Association then follows from the powers, and the decisions left are when to move and how much power to use. The proposition does not hold with several channels, a threshold below 0~dB, or a second network such as Wi-Fi. This is why PACE is needed in the hybrid network but not in the THz-only one.
+
+\subsection{Rate-Aware Joint Power Control and Sleep (RA-JPS)}
+RA-JPS solves P2 for one layout in three steps (Algorithm~\ref{alg:rajps}). First, at full power, it finds the covered crowd cells $\mathcal{K}$ and their serving APs. Every AP that serves no cell of $\mathcal{K}$ sleeps. Second, it gives each cell the target
+\begin{equation}
+t_c=\min\Big(\gamma_c(\mathbf{1}),\,\max\big(\gamma_{\text{th}},\,2^{\rho\eta_c}{-}1,\,2^{R_{\min}\max(N_a,1)/B}{-}1\big)\Big),
+\label{eq:target}
+\end{equation}
+where $\eta_c=\min(\log_2(1+\gamma_c(\mathbf{1})),\eta_{\max})$ is the spectral efficiency at full power and $\rho$ is the share kept. The target keeps the threshold, the share $\rho$ of the link rate and the rate floor $R_{\min}$ under equal airtime, but never asks for more than full power gives. Third, a Yates iteration from $\mathbf{p}=\mathbf{1}$ lowers the powers.
+
+\begin{algorithm}[t]
+\caption{RA-JPS for one layout}
+\label{alg:rajps}
+\begin{algorithmic}[1]
+\Require gains $P_{c,a}$, crowd $D_h$, share $\rho$, rate floor $R_{\min}$
+\Ensure power factors $\mathbf{p}$
+\State $\mathbf{p}\gets\mathbf{1}$, $\mathcal{K}\gets$ covered cells with $D_h(c)>0$
+\State $p_a\gets0$ for every AP that serves no cell of $\mathcal{K}$ \Comment{sleep}
+\State compute $t_c$ for every $c\in\mathcal{K}$ by \eqref{eq:target}
+\Repeat
+  \For{each awake AP $a$}
+    \State $p_a\gets\max_{c\in\mathcal{K}_a} t_c\big(N_0+\sum_{b\ne a}p_bP_{c,b}\big)/P_{c,a}$
+  \EndFor
+\Until{no power changes by more than $10^{-9}$}
+\State \Return $\mathbf{p}$ \Comment{same coverage and serving APs}
+\end{algorithmic}
+\end{algorithm}
+
+No target exceeds the full-power SINR, so full power is feasible and the iterates fall to the smallest powers that meet every target. Every cell of $\mathcal{K}$ keeps its AP and stays covered. RA-JPS therefore never lowers the coverage and causes no handover.
+
+The usual target is the threshold plus a fixed margin for every cell. Then an AP with one weak user cannot lower its power, while an AP with only strong users is cut deeply. The power saved per dB shrinks as a cut gets deeper, but the rate lost per dB does not. Many shallow cuts therefore save more power per lost bit than a few deep ones. The share term in \eqref{eq:target} makes such shallow cuts, and the rate floor protects weak users. With $\rho=100\%$ no user loses rate. We use $\rho=100\%$ during a move and $\rho=90\%$ after it.
+
+\subsection{Earliest-Safe-Start Scheduling with Smart Transit}
+In plain transit, a moving AP keeps its old beam and full power until it arrives, although the old beam points at the area it is leaving. In smart transit, at every second, a moving AP that still has its old beam tries its new beam and keeps it if the coverage rises. It may switch only once, so that users are not moved back and forth. Then RA-JPS with $\rho=100\%$ sets all powers on the gains of that second.
+
+If all APs leave at once, each AP stops serving its old users before it reaches the new ones, and coverage dips. ESS therefore checks for each AP whether coverage stays at or above the floor at every later moment if the AP leaves now. If it does, the AP leaves now. Otherwise the AP waits until another AP arrives, because each arrival can bring new coverage, and the check is repeated (Algorithm~\ref{alg:ess}). The candidate start times are 0 and the arrival times of the APs already placed. Starting at time $t$ cannot change anything before $t$, so only later steps are checked. If no waiting AP fits, the one with the smallest dip is started as a forced placement and the floor drops to that dip. ESS tries three AP orders (least crowd served first, longest move first, shortest move first). It keeps the schedule with the fewest forced placements and then the earliest end.
+
+\begin{algorithm}[t]
+\caption{ESS for one AP order $\pi$}
+\label{alg:ess}
+\begin{algorithmic}[1]
+\Require $L_0$, $L_1$, travel times $\tau_i$, order $\pi$, floor $\ell=C_0$
+\Ensure start times $\mathbf{s}$
+\State $\mathcal{P}\gets$ APs that change, in order $\pi$
+\While{$\mathcal{P}\ne\emptyset$}
+  \State placed $\gets$ false
+  \For{$i\in\mathcal{P}$}
+    \For{$t\in\{0\}\cup\{s_j+\tau_j: j\text{ placed}\}$, ascending}
+      \If{$C(t')\ge\ell$ for all steps $t'\ge t$ when $s_i=t$}
+        \State $s_i\gets t$, remove $i$, placed $\gets$ true, \textbf{break}
+      \EndIf
+    \EndFor
+  \EndFor
+  \If{not placed} \Comment{forced placement}
+    \State start the $(i,t)$ with the highest lowest coverage $C^*$
+    \State $\ell\gets\min(\ell,C^*)$, remove $i$
+  \EndIf
+\EndWhile
+\State \Return $\mathbf{s}$
+\end{algorithmic}
+\end{algorithm}
+
+If ESS makes no forced placement, coverage stays at or above $C_0$ at every step of the move. The check runs smart transit at full power, and RA-JPS never lowers coverage, so the real move is at least as good. The move is never longer than moving one AP at a time.
+
+The energy of one adaptation over the crowd dwell time $H$ is
+\begin{equation}
+\begin{aligned}
+E={}&\textstyle\sum_{t}\big[\sum_{\text{awake}}\big(P_{\text{st}}+p_a(t)P_{\max}/\eta_{\text{PA}}\big)+\sum_{\text{asleep}}P_{\text{sl}}\big]\Delta t\\
+&+(H-T)\,P_{\text{net}}(L_1)+P_{\text{act}}\textstyle\sum_i\tau_i.
+\end{aligned}
+\end{equation}
+The three terms are the radio energy during the move, the radio energy after it, and the motor energy. The energy per bit divides $E$ by the data delivered over the same horizon.
+
+\section{Performance Evaluation}\label{sec:eval}
+\subsection{Setup}
+Table~\ref{tab:params} lists the main parameters. The TeraMove values are kept as they are. The hybrid study (TeraMove-H) uses the discrete-body model with 120 people, of whom 59.3 carry an active device on average, over 30 seeds. Under this model we re-tune the azimuths, widths and heights of the MILP layout once for the empty floor, which raises its empty-floor coverage from 66.2\% to 100\%. The move study (SafeMove) reuses the three TeraMove experiments with the same seeds and crowds. Tiers gives 30 Tier-4 moves with 9 clusters, Temporal gives 90 moves over 3 consecutive crowd shifts, and Density gives 120 moves with 3, 6, 9 and 12 clusters, 240 moves in total. A test checks that our extension reproduces the TeraMove coverages exactly. Results are means with 95\% confidence intervals. All methods see the same crowds and random streams, so we compare them with the paired Wilcoxon test.
+
+\begin{table}[t]
+\centering
+\caption{Simulation parameters (sweeps in brackets)}
+\label{tab:params}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{29mm}>{\raggedright\arraybackslash}p{56mm}@{}}
+\toprule
+Parameter & Value \\
+\midrule
+Floor, cells & $32\times20\times3$~m, 640 cells of $1\times1$~m \\
+THz APs & 14 MILP sites, 300~GHz, 10~GHz, 20~dBm \\
+Threshold, SE cap, noise & 5~dB, 6~b/s/Hz (4.5, 8), $-64$~dBm \\
+AP speed, time step & 0.2~m/s, 1~s \\
+\midrule
+\multicolumn{2}{@{}l}{Move study (SafeMove)} \\
+Crowd, users & 9 clusters of 2~m (3 to 12), 50 users \\
+Rate floor, share kept $\rho$ & 5~Gb/s, 100\% in move, 90\% after \\
+$\eta_{\text{PA}}$, $P_{\text{st}}$, $P_{\text{sl}}$, $P_{\text{act}}$ & 2\% (1 to 20\%), 2~W (0.5, 5), 0.2~W, 10~W \\
+Dwell time, handover break & 10~min, 20~ms (5, 100) \\
+\midrule
+\multicolumn{2}{@{}l}{Hybrid study (TeraMove-H)} \\
+People, demand $R_{\min}$ & 120 (60 to 240), 1~Gb/s (0.1 to 2) \\
+Body loss & 20~dB per body, cap 40~dB, self-block 30~dB \\
+Wi-Fi APs & 4, 20~dBm, 160~MHz at 6~GHz, 2 streams \\
+Search & GA, population 40, $U=1600$ evaluations \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Electronic Steps and Hybrid Association}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/hybrid_bars.pdf}\\[1mm]
+\includegraphics[width=0.76\textwidth]{figures/hybrid_regime.pdf}
+\caption{Hybrid study. Top: satisfied users at 1~Gb/s per user and total AP displacement for every method (mean and 95\% CI, 30 seeds). Bottom: satisfaction of TeraMove-H, share of snapshots resolved without moving any AP, and AP displacement against the demand and the number of people.}
+\label{fig:hybrid}
+\end{figure*}
+
+Fig.~\ref{fig:hybrid} (top) compares the methods at 1~Gb/s per user. The static network satisfies 44.8\% of the users. Wi-Fi alone satisfies 6.8\%, because one Wi-Fi AP serves about one user at this rate. TeraMove reaches 50.9\% under this metric. Its fitness targets density-weighted coverage, which differs from serving users at a demanded rate, and it has no Wi-Fi layer. The hybrid escalation reaches 84.4\%, 39.6~pp above the static network. Re-association alone gives 51.6\% and beams 58.9\%, so the rest needs moves. The Wi-Fi layer adds 7.2~pp over the THz-only cascade. Threshold offload, which sends a user to Wi-Fi only when its strongest THz link fails, reaches 83.0\% ($p=0.010$). The flat GA satisfies 2.9~pp more users ($p=0.02$) but moves the APs 30.4~m instead of 24.7~m ($p=0.005$), so the escalation moves 18.8\% less. The two are points on a trade-off between service and movement.
+
+Power control switches off 4.0 of the 14 THz APs on average and lowers the THz transmit power from 1.40~W to 0.53~W, which is 62.1\% less. Without power control the satisfaction and displacement are the same, as the Yates guarantee promises.
+
+We compare greedy and PACE with the exact integer program on 1800 instances (4 crowd sizes, 5 demands, 3 configurations, 30 seeds). PACE is optimal in 99.4\% of them and greedy in 84.1\%. Summed over all instances, greedy serves 483 users fewer than the optimum and PACE 12, so PACE removes 97.5\% of the shortfall. PACE serves more users than greedy in 282 instances and fewer in none. It certifies optimality in 82.3\% of the instances, always correctly. The slot cuts make the certificate useful. The plain linear relaxation equals the optimum in 35.7\% of the instances and the relaxation with slot cuts in 94.8\%. Median run times are 0.27~ms for greedy, 0.62~ms for PACE and 34.0~ms for the exact solver, so PACE can run inside every fitness evaluation.
+
+Fig.~\ref{fig:hybrid} (bottom) shows when APs must move. At 0.1~Gb/s, Wi-Fi absorbs the users whose THz links are blocked. Re-association alone serves 94.2\%, and 80\% of the snapshots reach the target without moving any AP. At 2~Gb/s re-association serves only 41.7\% and every snapshot needs a move. The escalation with PACE beats threshold offload by 1.8, 2.0, 1.5 and 0.9~pp from 0.1 to 1~Gb/s (all $p<10^{-3}$). At 2~Gb/s Wi-Fi can hardly serve anyone and the difference is not significant. In the 457 snapshots that escalated beyond T0, the PACE bound proves in 98.7\% of cases that no association at the start geometry could reach the target. With 1~m of Gaussian error in the sensed positions the satisfaction falls from 84.4\% to 62.8\%, so decimetre-level sensing is needed.
+
+\subsection{Service During the Move}
+We pool the 240 moves. The coverage just before a move is 40.1\% on average.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/fig_move.pdf}
+\caption{Coverage and sum throughput during the Tier-4 move, mean over 30 crowds (shaded: 95\% CI). Dashed: coverage before the move and throughput of $L_1$ at full power.}
+\label{fig:trace}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.66\textwidth]{figures/fig_schedules.pdf}
+\caption{Move schedules over all 240 moves (mean and 95\% CI): dip below the coverage before the move, outage per served user and move duration.}
+\label{fig:sched}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/fig_bars.pdf}
+\caption{TeraMove and SafeMove in each experiment (mean and 95\% CI): lowest coverage, outage per served user, data lost during the move and energy per delivered bit over a 10-minute dwell time.}
+\label{fig:bars}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Service during the move, all 240 moves}
+\label{tab:moves}
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Schedule & Lowest & Moves & Outage & Data & Duration \\
+ & cov. (\%) & w/ dip & (s) & lost (Tb) & (s) \\
+\midrule
+TeraMove (all at once) & 25.3 & 96\% & 25.1 & 10.12 & 81.0 \\
+One at a time & 37.5 & 47\% & 189.7 & 62.76 & 473.7 \\
+Waves & 40.1 & 3\% & 41.4 & 15.64 & 145.0 \\
+At once + smart + RA-JPS & 32.0 & 72\% & 20.3 & 8.41 & 81.0 \\
+SafeMove & 40.8 & 1\% & 20.5 & 8.60 & 84.0 \\
+\midrule
+ESS + smart, 3~dB rule & 40.7 & 1\% & 20.4 & 11.98 & 84.0 \\
+ESS + smart, $\rho=90\%$ & 40.7 & 1\% & 20.5 & 9.92 & 84.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fig.~\ref{fig:trace} shows the 30 Tier-4 moves over time. When all APs leave at once, coverage falls from 44.0\% to 27.1\% in the first seconds, because every AP stops serving its old users before it reaches the new ones. Smart transit with RA-JPS softens the dip but does not remove it. SafeMove holds the coverage at or above its starting value, with a lowest coverage of 44.2\%, and then rises about as fast as moving all APs at once.
+
+Table~\ref{tab:moves} and Fig.~\ref{fig:sched} compare the schedules. Moving all APs at once dips below the starting coverage in 96\% of the moves, by 14.9~pp on average. Moving one AP at a time or in waves keeps more of the floor but stretches the move. The outage then grows to 189.7~s and 41.4~s and the lost data to 62.76~Tb and 15.64~Tb. SafeMove dips in only 1\% of the moves, each time after a forced placement. Against the all-at-once move it raises the lowest coverage from 25.3\% to 40.8\%, cuts the outage by 18.5\% and loses 15.1\% less data (all $p<0.001$), with a move only 1.04 times as long. The lowest sum throughput rises from 186 to 246~Gb/s and the 5th-percentile user rate during the move from 1.38 to 1.83~Gb/s. Smart transit and RA-JPS without ESS lose about as little data, but they still dip in 72\% of the moves. ESS adds the coverage guarantee at almost no cost. Fig.~\ref{fig:bars}(a) shows that the gain holds in each experiment. The lowest coverage rises from 27.1\% to 44.2\% (Tiers), 24.6\% to 33.7\% (Temporal) and 25.4\% to 45.2\% (Density).
+
+The power rule during the move matters as much as the schedule. With the same ESS schedule, a uniform 3~dB margin loses 18.3\% more data than the all-at-once move at full power, and $\rho=90\%$ loses only 2.1\% less, against 15.1\% less with $\rho=100\%$. The coverage is the same in all three cases. Judging a move by coverage alone would hide this loss.
+
+A move forces 23.9\% of the crowd to change AP. Each user has 0.24 handovers per move with the all-at-once move and 0.33 with SafeMove, mostly from the beam switches of smart transit. At 20~ms each they cost about 3.6~Gb per move, against about 12.2~Tb lost to outage. The association results agree with Proposition~1. No layout has a cell with two usable APs at 5~dB, and load-aware re-association with PACE moves no user. Only at $-5$~dB does 0.28\% of the crowd get a choice, for a 0.12\% gain.
+
+\subsection{Power Control and Throughput}
+
+\begin{table}[t]
+\centering
+\caption{Power rules on the 240 layouts after the move}
+\label{tab:power}
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Power rule & Radiated & Power & Sum & 5th pct. \\
+ & (W) & saved & thr. & rate \\
+\midrule
+Full power (TeraMove) & 1.40 & -- & -- & -- \\
+Sleep only & 1.24 & 11.2\% & +0.2\% & 0.0\% \\
+JPS, 0~dB margin & 0.63 & 42.1\% & $-$18.0\% & $-$7.0\% \\
+JPS, 3~dB margin & 0.96 & 25.6\% & $-$8.8\% & +1.3\% \\
+JPS, 6~dB margin & 1.07 & 19.8\% & $-$4.3\% & +0.9\% \\
+RA-JPS, $\rho=100\%$ & 1.18 & 14.4\% & +0.3\% & +0.2\% \\
+RA-JPS, $\rho=90\%$ & 0.97 & 25.1\% & $-$3.1\% & +1.2\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{figures/fig_front.pdf}
+\caption{Sum throughput change against network power saved on the 240 layouts after the move, for a sweep of the uniform margin, the rate floor alone and the share kept by RA-JPS.}
+\label{fig:front}
+\end{figure}
+
+Table~\ref{tab:power} compares the power rules on the layouts after the move. At full power the 14 APs draw 98.0~W and deliver 532~Gb/s, and all rules keep every covered crowd cell covered. Sleep alone saves 11.2\% at no throughput cost, because a sleeping AP serves nobody. After a Tier-4 move almost every AP serves part of the crowd (0.1 APs sleep, against 6.5 at Tier 1), so most of the saving must come from lower powers. A uniform 3~dB margin saves 25.6\% of network power but loses 8.8\% of throughput, and 0~dB saves 42.1\% for an 18.0\% loss and lowers the 5th-percentile rate by 7.0\%. RA-JPS with $\rho=90\%$ saves 25.1\% for a 3.1\% loss ($p<0.001$ against the 3~dB margin). Its 5th-percentile rate is 1.2\% above full power, because the rate floor protects weak users and lower interference helps them. With $\rho=100\%$ it loses nothing and still saves 14.4\%. Fig.~\ref{fig:front} sweeps the margin (0 to 13~dB) and the share kept (50 to 100\%). RA-JPS loses less throughput than the uniform margin at every power saving, and a rate floor alone is worse than both. The ranking holds when the SE cap (4.5 or 8~b/s/Hz), the bandwidth (5 or 20~GHz) or the number of users (20 or 100) changes. The saving is largest for small crowds, where many APs can sleep. It is 66\% with 3 clusters and 12\% with 12.
+
+\subsection{Energy}
+
+Over a 10-minute dwell time SafeMove uses 49.3~kJ per adaptation against 66.1~kJ for the all-at-once move at full power. This is 23.8\% less ($p<0.001$) for only 2.2\% less data, so its energy per bit is 22.1\% lower (Fig.~\ref{fig:bars}(d)). A system that saves power with the uniform 3~dB margin saves 25.5\% energy but delivers 8.4\% less data. The saving depends on the assumed AP power. It is 26.8\% at a PA efficiency of 1\% and 13.0\% at 20\%, and 26.7\% at a static power of 0.5~W and 20.6\% at 5~W. The coverage and throughput results do not depend on these values. ESS plans one move in 34.1~s on one CPU core, once before a move of about 80~s.
+
+The study has limitations. The crowd is frozen during a move, the power values of a 300~GHz AP are assumed, only LoS paths are modelled, and the hybrid study and the move study use two separate simulators. Re-planning during a move and one combined simulator are the next steps.
+
+\section{Conclusion}\label{sec:concl}
+This paper asked what a network of movable THz APs needs beyond the right final layout. Electronic steps come first. With a Wi-Fi layer, PACE solves association under airtime budgets optimally in 99.4\% of the instances within a millisecond, and at low demand most crowd changes need no move. In the single-channel THz model the strongest AP is provably the only usable AP. When APs must move, the order of the moves matters as much as their destination. ESS with smart transit keeps coverage at its pre-move value in 99\% of 240 moves, and RA-JPS saves a quarter of network power for a 3.1\% throughput loss. Future work will re-plan moves for crowds that move during a transition and combine the hybrid network with the move scheduler.
+
+\begin{thebibliography}{99}
+\footnotesize
+\bibitem{akyildiz2014thz} I. F. Akyildiz, J. M. Jornet, and C. Han, ``Terahertz band: Next frontier for wireless communications,'' \textit{Physical Communication}, vol.~12, pp.~16--32, 2014.
+\bibitem{rappaport2019above100} T. S. Rappaport \textit{et al.}, ``Wireless communications and applications above 100~GHz: Opportunities and challenges for 6G and beyond,'' \textit{IEEE Access}, vol.~7, pp.~78729--78757, 2019.
+\bibitem{bilgin2019human} B. A. Bilgin, H. Ramezani, and O. B. Akan, ``Human blockage model for indoor terahertz band communication,'' in \textit{Proc. IEEE ICC Workshops}, 2019, pp.~1--6.
+\bibitem{petrov2017interference} V. Petrov, M. Komarov, D. Moltchanov, J. M. Jornet, and Y. Koucheryavy, ``Interference and SINR in millimeter wave and terahertz communication systems with blocking and directional antennas,'' \textit{IEEE Trans. Wireless Commun.}, vol.~16, no.~3, pp.~1791--1808, 2017.
+\bibitem{milp2026} Project team, ``Cost-efficient 3D access point deployment in THz networks considering dynamic human blockage,'' B.Tech project manuscript, Indian Institute of Technology Bhilai, 2026.
+\bibitem{teramove2026} A. Kumar, A. Bhomia, A. Ranjan, S. Gupta, and A. M. Baswade, ``TeraMove: Context-aware reconfiguration of indoor THz access points,'' under review, 2026.
+\bibitem{baswade2018placement} A. M. Baswade, S. Kiran M. R., B. R. Tamma, and A. Franklin, ``On placement of LAA/LTE-U base stations in heterogeneous wireless networks,'' in \textit{Proc. ICDCN}, 2018, pp.~37:1--37:10.
+\bibitem{murakami2018movable} T. Murakami, S. Oka, Y. Takatori, M. Mizoguchi, and F. Maehara, ``On the feasibility of an adaptive movable access point system in a static indoor WLAN environment,'' \textit{IEICE Trans. Commun.}, vol.~E101-B, no.~7, pp.~1693--1700, 2018.
+\bibitem{zhu2024movable} L. Zhu, W. Ma, and R. Zhang, ``Movable antennas for wireless communication: Opportunities and challenges,'' \textit{IEEE Commun. Mag.}, vol.~62, no.~6, pp.~114--120, 2024.
+\bibitem{wu2017lifi} X. Wu, M. Safari, and H. Haas, ``Access point selection for hybrid Li-Fi and Wi-Fi networks,'' \textit{IEEE Trans. Commun.}, vol.~65, no.~12, pp.~5375--5385, 2017.
+\bibitem{fleischer2006gap} L. Fleischer, M. X. Goemans, V. S. Mirrokni, and M. Sviridenko, ``Tight approximation algorithms for maximum general assignment problems,'' in \textit{Proc. ACM-SIAM SODA}, 2006, pp.~611--620.
+\bibitem{yagiura2004ejection} M. Yagiura, T. Ibaraki, and F. Glover, ``An ejection chain approach for the generalized assignment problem,'' \textit{INFORMS J. Computing}, vol.~16, no.~2, pp.~133--151, 2004.
+\bibitem{yates1995framework} R. D. Yates, ``A framework for uplink power control in cellular radio systems,'' \textit{IEEE J. Sel. Areas Commun.}, vol.~13, no.~7, pp.~1341--1347, 1995.
+\bibitem{feng17} M. Feng, S. Mao, and T. Jiang, ``Base station ON-OFF switching in 5G wireless networks: Approaches and challenges,'' \textit{IEEE Wireless Commun.}, vol.~24, no.~4, pp.~46--54, 2017.
+\bibitem{bjornson15} E. Bj\"ornson, L. Sanguinetti, J. Hoydis, and M. Debbah, ``Optimal design of energy-efficient multi-user MIMO systems: Is massive MIMO the answer?'' \textit{IEEE Trans. Wireless Commun.}, vol.~14, no.~6, pp.~3059--3075, 2015.
+\bibitem{3gpp38901} 3GPP, ``Study on channel model for frequencies from 0.5 to 100 GHz,'' Technical Report TR 38.901, V17.0.0, 2022.
+\end{thebibliography}
+
+\end{document}

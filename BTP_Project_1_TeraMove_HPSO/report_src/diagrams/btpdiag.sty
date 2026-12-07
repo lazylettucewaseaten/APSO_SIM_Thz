@@ -1,25 +1,33 @@
-% btpdiag.sty -- grey colours and TikZ styles shared by report and slide diagrams.
+% btpdiag.sty -- IEEE colour palette and TikZ styles for the report diagrams.
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{btpdiag}[2026/12/01]
+\ProvidesPackage{btpdiag}[2026/12/05 IEEE colours]
 \RequirePackage{xcolor}
-\definecolor{ink}{gray}{0.08}
-\definecolor{dgrey}{gray}{0.30}
-\definecolor{mgrey}{gray}{0.55}
-\definecolor{lgrey}{gray}{0.82}
-\definecolor{pgrey}{gray}{0.94}
+% IEEE brand colours
+\definecolor{ieeeblue}{HTML}{00629B}
+\definecolor{ieeedark}{HTML}{002855}
+\definecolor{ieeelight}{HTML}{E6F0F6}
+\definecolor{ieeeorange}{HTML}{E87722}
+\definecolor{ieeegreen}{HTML}{78BE20}
+\definecolor{ieeered}{HTML}{BA0C2F}
+% the diagram files use these names: they map to the IEEE palette
+\definecolor{ink}{HTML}{1C2B39}
+\definecolor{dgrey}{HTML}{00629B}
+\definecolor{mgrey}{HTML}{5B7F95}
+\definecolor{lgrey}{HTML}{A9CBE0}
+\definecolor{pgrey}{HTML}{E6F0F6}
+\definecolor{decfill}{HTML}{FDEEDF}
 \RequirePackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.misc,fit,calc,backgrounds,patterns,decorations.pathreplacing}
-% ---------- TikZ diagram styles (shared with the slides) ----------
 \tikzset{
   bx/.style={draw=ink,line width=0.6pt,rounded corners=2pt,fill=white,align=center,inner sep=5pt,minimum height=9mm,font=\small},
   bxg/.style={bx,fill=pgrey},
-  bxd/.style={bx,fill=dgrey,text=white,draw=dgrey},
+  bxd/.style={bx,fill=ieeeblue,text=white,draw=ieeedark},
   bxl/.style={bx,draw=mgrey,dashed},
-  dec/.style={draw=ink,line width=0.6pt,diamond,aspect=2.2,inner sep=1.5pt,align=center,font=\small,fill=white},
-  term/.style={draw=ink,line width=0.6pt,rounded rectangle,align=center,inner sep=5pt,minimum height=8mm,font=\small,fill=pgrey},
+  dec/.style={draw=ieeeorange!80!black,line width=0.6pt,diamond,aspect=2.2,inner sep=1.5pt,align=center,font=\small,fill=decfill},
+  term/.style={draw=ieeedark,line width=0.6pt,rounded rectangle,align=center,inner sep=5pt,minimum height=8mm,font=\small,fill=pgrey},
   ar/.style={-{Stealth[length=2.4mm,width=1.8mm]},line width=0.6pt,draw=ink},
   ard/.style={ar,dashed,draw=dgrey},
-  lbl/.style={font=\footnotesize\itshape,text=dgrey},
+  lbl/.style={font=\footnotesize\itshape,text=mgrey!70!black},
   grp/.style={draw=mgrey,line width=0.5pt,dashed,rounded corners=3pt,inner sep=6pt},
 }
 \endinput

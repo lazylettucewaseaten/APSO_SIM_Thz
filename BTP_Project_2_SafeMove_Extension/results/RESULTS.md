@@ -7,7 +7,7 @@ All numbers below come from the stored simulation results:
 * Stage A, TeraMove-H: `code/results/*.json` (30 seeds per experiment), summarized by
   `code/plots/make_paper_assets.py` into `paper/teramove_h/numbers.tex` and `paper/teramove_h/tables/`.
 
-Grey figures in `figures_grey/` are re-plotted from the same JSON files by
+Report figures in `figures/` are re-plotted from the same JSON files by
 `report_src/make_figures.py`; the colour figures in `figures/` come from
 `code/teramove_ext/make_assets.py`. Values are means; `±` is the half-width of the 95 %
 Student-t confidence interval. Paired comparisons use the Wilcoxon signed-rank test on the same
@@ -45,7 +45,7 @@ rails, 4 fixed Wi-Fi APs, 30 seeds.
 **Meaning.** Electronic steps (association, Wi-Fi offload, power control) and moving APs both
 matter; the escalation uses the cheap steps first.
 
-Figures: `figures_grey/h_main.png`, `figures_grey/h_layout_grey.png`.
+Figures: `figures/h_main.png`, `figures/h_layout.png`.
 
 ### A2. Power control
 
@@ -56,7 +56,7 @@ Figures: `figures_grey/h_main.png`, `figures_grey/h_layout_grey.png`.
 | Satisfaction / displacement without power control | 84.4 % / 24.7 m (identical) |
 
 **Meaning.** Yates minimum-power control changes only the power, never the users served.
-Figure: `figures_grey/h_power.png`.
+Figure: `figures/h_power.png`.
 
 ### A3. Association optimality (1800 instances against the exact ILP)
 
@@ -76,7 +76,7 @@ Figure: `figures_grey/h_power.png`.
   94.8 % with them.
 * Median run time: greedy 0.27 ms, PACE 0.62 ms, exact ILP 34.0 ms.
 
-Figure: `figures_grey/h_assoc.png`.
+Figure: `figures/h_assoc.png`.
 
 ### A4. Demand regime, drifting crowds and sensing error
 
@@ -90,7 +90,7 @@ Figure: `figures_grey/h_assoc.png`.
   with 97.2 m; TeraMove 53.9 %; static 43.0 %.
 * Position error σ = 0 / 0.25 / 0.5 / 1 m: satisfaction 84.4 / 68.0 / 63.6 / 62.8 %.
 
-Figures: `figures_grey/h_regime.png`, `figures_grey/h_regime_map_grey.png`.
+Figures: `figures/h_regime.png`, `figures/h_regime_map.png`.
 
 ---
 
@@ -127,7 +127,7 @@ power rule during the move matters as much: a 3 dB margin loses 18.3 % *more* da
 TeraMove although coverage is the same, so SafeMove keeps 100 % of each user's rate in transit.
 
 Figures: `move_coverage.png`, `move_throughput.png`, `schedules.png`, `per_experiment.png`,
-`dip_cdf.png`, `crowd_map_grey.png`.
+`dip_cdf.png`, `crowd_map.png`.
 
 ### B2. Power rules after the move (240 layouts)
 
@@ -210,17 +210,17 @@ Figure: `crowd_levels.png`.
 
 ---
 
-## Figures in `figures_grey/`
+## Figures in `figures/`
 
 | File | What it shows |
 |---|---|
-| `h_layout_grey.png` | Commissioned hybrid deployment (14 THz sectors, 4 Wi-Fi APs) and one crowd over the THz SINR map |
+| `h_layout.png` | Commissioned hybrid deployment (14 THz sectors, 4 Wi-Fi APs) and one crowd over the THz SINR map |
 | `h_main.png` | TeraMove-H vs all baselines: satisfied users and total AP displacement |
 | `h_power.png` | Total THz transmit power and APs switched off per method |
 | `h_assoc.png` | Share of instances where greedy and PACE are optimal and where PACE certifies optimality |
 | `h_regime.png` | Satisfied users against demand for four methods |
-| `h_regime_map_grey.png` | Regime map: satisfaction, share solved without movement, displacement (demand × crowd size) |
-| `crowd_map_grey.png` | One Tier-4 move: crowd density, APs before and after, sleeping APs, move arrows |
+| `h_regime_map.png` | Regime map: satisfaction, share solved without movement, displacement (demand × crowd size) |
+| `crowd_map.png` | One Tier-4 move: crowd density, APs before and after, sleeping APs, move arrows |
 | `move_coverage.png` | Mean coverage over time during the Tier-4 move for three schedules |
 | `move_throughput.png` | Mean sum throughput over time during the Tier-4 move |
 | `schedules.png` | Lowest coverage, outage, data lost and duration of the five schedules (240 moves) |

@@ -1,0 +1,48 @@
+\chapter{Introduction}
+\label{ch:intro}
+
+\section{Motivation}
+Every new generation of mobile networks has asked for more data rate. Sixth-generation (6G) applications including holographic calls, immersive extended reality and digital twins of factories and buildings are expected to need data rates of hundreds of gigabits per second, and in some cases terabits per second, with very low delay. Such rates need very wide radio channels, and wide channels are only available at very high carrier frequencies. The terahertz (THz) band, from 0.1 to 10~THz, offers tens of gigahertz of unused spectrum and is widely seen as one of the enabling technologies for 6G~\cite{akyildiz14}.
+
+THz waves, however, behave more like light than like the radio waves used by Wi-Fi today. They lose a lot of energy over distance, they are absorbed by water vapour in the air, and they hardly pass through walls or bodies. To reach a useful distance, a THz access point (AP) must concentrate its power into a narrow beam and needs a clear line of sight (LoS) to the user. Indoors, the main thing that blocks this line of sight is people. A single person standing in the beam can add more than 20~dB of loss~\cite{bilgin19}, which is enough to cut the link.
+
+The usual way to plan a wireless network is to fix the positions of the APs once, before the network is used, so that they cover the floor. This works when the floor is empty, but a building is not empty. People arrive, gather in groups, move between rooms and leave. A layout that covers every corner of an empty floor can lose more than half of its coverage when a crowd gathers in the wrong place. Simply adding more APs to cover every possible crowd is expensive and wastes hardware that is idle most of the time.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/crowd_terminal_color.jpg}
+\caption[A crowded indoor space]{A crowded indoor space. Every person in such a crowd is a possible blocker of a THz beam. (Photo: Larry D.\ Moore, CC BY 4.0, via Wikimedia Commons.)}
+\label{fig:crowd}
+\end{figure}
+
+\section{Problem statement}
+We are given an indoor floor, a set of THz APs that have already been placed by an earlier optimization study (the MILP baseline, Section~\ref{ch:background}), and a map of where people are at the current moment. The APs can be adjusted in several ways. Their beams can be steered electronically, their heights can be changed with a small lift, and, if the building has ceiling rails, they can be moved to a new position on the ceiling. Physical movement of the radio has also been studied for aerial base stations~\cite{alzenad17,mamaghani22}, movable indoor WLAN APs~\cite{murakami18} and movable antennas~\cite{zhu24}. Each kind of adjustment has a different cost. Steering a beam is almost free, while moving an AP across the room takes time, energy and wears the hardware.
+
+In short, when a crowd shift lowers the coverage of the THz network below the target of 90\% of users, we want a new configuration of the APs that restores the target, uses the cheapest kind of adjustment that is enough, and moves the APs as little as possible.
+
+This raises two research questions, which guide the whole report:
+\begin{description}[font=\normalfont\scshape,leftmargin=2.2em,style=nextline]
+\item[Q1] Can the cheap adjustments (re-association, beam steering, height change) alone restore the coverage lost to crowd blockage, or must the APs move?
+\item[Q2] If the APs must move, how much movement does the recovered coverage cost, and how can this movement be reduced?
+\end{description}
+
+\section{Objectives}
+The objectives of the project were:
+\begin{enumerate}
+\item To build a simulator of an indoor THz network that includes walls, molecular absorption, directional antennas, interference and blockage by people, on the real floor plan of the IIT Bhilai engineering building.
+\item To design an adaptation framework that escalates from cheap electronic changes to physical movement only when needed.
+\item To solve each tier of this framework with a particle swarm optimizer that respects the limits of that tier, and to keep the physical movement small.
+\item To evaluate the framework carefully, over many random crowds, against simple and strong baselines, and to report the results with confidence intervals and statistical tests.
+\item To write up the work as a research paper in which every number is computed from stored simulation results.
+\end{enumerate}
+
+\section{Contributions}
+The work of this project led to the following contributions.
+\begin{itemize}
+\item A complete simulator of an indoor THz network on the floor plan of the IIT Bhilai engineering building at 300~GHz. It models wall losses for each material, molecular absorption, sector antennas whose gain depends on the beamwidth, interference between all APs, and a saturating human-blockage loss computed from the human-density map.
+\item A four-tier adaptation cascade that orders the possible changes by their cost. It moves from beam steering to height adjustment and then to full 3D repositioning, and it unlocks a tier only when the previous one cannot meet the coverage target.
+\item A tier-constrained particle swarm optimizer (HPSO) that solves every tier with one engine by locking the dimensions a tier may not change. Its composite fitness rewards the coverage of cells and people and penalises AP movement and AP clustering.
+\item A crowd-aware greedy layout that adds APs one at a time where they cover the most people. It is inserted as a seed into the Tier-4 swarm and makes full repositioning reach the target within the iteration budget.
+\item A displacement-minimising assignment based on the Hungarian algorithm, which decides which AP takes which new position and cuts the total travel by one fifth without changing the coverage.
+\item A controlled evaluation over 30 independent crowds per experiment with three experiments, six compared methods, confidence intervals and paired statistical tests. It measures for every tier the coverage gain, the movement, the actuation time and the computing time, and it explains with simple geometry why electronic adaptation saturates in dense crowds (Q1) and how much movement full repositioning needs (Q2).
+\end{itemize}

@@ -1,0 +1,19 @@
+\input{_head}
+\begin{tikzpicture}[node distance=5mm and 7mm]
+\node[bxg,text width=30mm] (cfg) {\texttt{config.py}\\parameters};
+\node[bx,text width=30mm,below=of cfg] (env) {\texttt{environment.py}\\walls, crowds};
+\node[bx,text width=30mm,below=of env] (phy) {\texttt{physics.py}\\path loss, SINR};
+\node[bx,text width=30mm,right=12mm of env] (opt) {\texttt{optimizer.py}\\tiered PSO, fitness,\\Hungarian};
+\node[bx,text width=30mm,above=of opt] (gs) {\texttt{greedy\_seed.py}\\crowd-aware seed};
+\node[bx,text width=30mm,below=of opt] (bl) {\texttt{baselines.py}\\flat PSO, GA,\\nearest neighbour};
+\node[grp,fit=(cfg)(phy)(gs)(bl),label={[lbl]above:\texttt{code/chsr\_sim} (simulator and optimizers)}] (g1) {};
+\node[bxd,text width=30mm,right=14mm of opt] (run) {\texttt{run\_short.py}\\experiments\\(30 seeds, parallel)};
+\node[bx,text width=30mm,below=of run] (js) {results JSON\\\texttt{results\_short/}};
+\node[bx,text width=36mm,below=of js] (mk) {\texttt{make\_short\_assets.py}\\figures, tables,\\numbers};
+\node[grp,fit=(run)(mk),label={[lbl]above:\texttt{code/teramove\_eval}}] (g2) {};
+\node[term,right=10mm of mk] (pap) {paper/ and\\report};
+\node[bx,text width=30mm,above=14mm of run] (demo) {\texttt{demo/}: FastAPI\\+ React dashboard};
+\draw[ar] (g1.east |- opt) -- (run); \draw[ar] (run)--(js); \draw[ar] (js)--(mk); \draw[ar] (mk)--(pap);
+\draw[ard] (gs.east) -- ++(4mm,0) |- (demo.west);
+\end{tikzpicture}
+\end{document}

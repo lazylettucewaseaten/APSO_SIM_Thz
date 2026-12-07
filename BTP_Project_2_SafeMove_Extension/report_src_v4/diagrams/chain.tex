@@ -1,0 +1,8 @@
+% Research line: baseline chain to this project.
+\begin{tikzpicture}[node distance=5mm and 8mm]
+\node[bxg, text width=38mm] (milp) {\textbf{MILP placement}\\(prior work)\\fewest APs, 3D position and azimuth for the empty floor};
+\node[bxg, right=of milp, text width=38mm] (tm) {\textbf{TeraMove}\\(Project 1)\\4-tier HPSO cascade and Hungarian matching when a crowd blocks links};
+\node[bxd, right=of tm, text width=40mm] (sm) {\textbf{SafeMove (this project)}\\hybrid association and power control\\safe, rate-aware moves};
+\draw[ar] (milp) -- node[lbl, above] {layout} (tm);
+\draw[ar] (tm) -- node[lbl, above] {$L_0, L_1$} (sm);
+\end{tikzpicture}

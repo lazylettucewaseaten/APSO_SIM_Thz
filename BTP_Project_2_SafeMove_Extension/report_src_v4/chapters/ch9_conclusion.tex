@@ -1,0 +1,11 @@
+\chapter{Conclusion}\label{ch:conclusion}
+
+Movable THz access points can restore the coverage that a crowd takes away, as TeraMove showed. This project asked what a deployment needs beyond the right final layout, and answered with one control framework, SafeMove.
+
+Before any AP moves, SafeMove uses TeraMove-H, which adds a Wi-Fi layer and two electronic control steps. We posed association under airtime budgets as a generalized assignment problem and solved it with PACE, which reaches the exact optimum in 99.4\% of 1800 test instances, proves its own optimality in 82.3\% of them and runs in under a millisecond. A Yates-based minimum-power step cut THz transmit power by 62.1\% without losing a single served user. At 1~Gb/s per user, TeraMove-H satisfied 84.4\% of users against 44.8\% for the static network, and at low demand most crowd changes were solved without moving any AP.
+
+When the APs must move, SafeMove keeps the TeraMove placement unchanged and controls the move itself. We proved that at a threshold of 0~dB or more the strongest AP is the only AP that can serve a location, so association needs no optimizer in the THz-only model. The ESS scheduler with smart transit kept the coverage at or above its starting value in 99\% of 240 moves, against 4\% when all APs move at once, with 18.5\% less outage, 15.1\% less lost data, and a move only 1.04 times as long. Rate-aware power control and sleep saved 25.1\% of the network power for a 3.1\% throughput loss, against 8.8\% for a uniform 3~dB margin, and the whole system used 22.1\% less energy per delivered bit.
+
+The main lessons are simple. First, try the cheap knobs first. Association and power control take milliseconds and often make movement unnecessary. Second, when hardware must move, the order of the moves matters as much as their destination. Third, measure throughput and not only coverage, because a power rule that keeps everyone covered can still slow everyone down.
+
+Natural next steps are re-planning during a move, evaluating the hybrid association and the move control together in one simulator, and building a hardware prototype.

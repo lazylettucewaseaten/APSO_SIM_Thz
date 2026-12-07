@@ -1,0 +1,45 @@
+\documentclass[11pt,a4paper,oneside,openany]{book}
+\usepackage{btpbook}
+\graphicspath{{figures/}}
+\hypersetup{pdftitle={SafeMove: User Association, Power Control and Move Scheduling for Movable Indoor THz Access Points},
+  pdfauthor={Arpit Kumar and Saurav Gupta},
+  pdfsubject={B.Tech Project Report, IIT Bhilai},
+  pdfkeywords={THz, movable access points, user association, power control, sleep, move scheduling},
+  pdfcreator={pdfLaTeX}, pdfproducer={pdfLaTeX}}
+
+\newcommand{\ReportTitle}{SafeMove}
+\newcommand{\ReportSubtitle}{User Association, Power Control and Move Scheduling for Movable Indoor THz Access Points\\[2mm]\normalsize An extension of TeraMove}
+\newcommand{\StudentA}{Arpit Kumar}
+\newcommand{\StudentAID}{12340350}
+\newcommand{\StudentB}{Saurav Gupta}
+\newcommand{\StudentBID}{12341940}
+\newcommand{\ReportDate}{December 2026}
+\newcommand{\ShortTitle}{SafeMove}
+\setbtpfooter{SafeMove \textperiodcentered\ B.Tech Project}
+
+\renewcommand{\bibname}{References}
+\begin{document}
+\input{frontmatter}
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\input{chapters/abstract}
+
+\clearpage
+\tableofcontents
+
+\mainmatter
+\pagestyle{fancy}
+\btpcompact
+\input{chapters/ch1_introduction}
+\input{chapters/ch2_background}
+\input{chapters/ch3_related}
+\input{chapters/ch4_model}
+\input{chapters/ch5_methods}
+\input{chapters/ch6_implementation}
+\input{chapters/ch7_results}
+\input{chapters/ch9_conclusion}
+
+\input{chapters/references}
+
+\end{document}

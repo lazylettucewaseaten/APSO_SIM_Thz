@@ -1,9 +1,9 @@
 \chapter{Implementation and Simulation Setup}\label{ch:impl}
 
-This chapter describes how the methods are implemented, which parameters are used, which experiments are run and how every number in this report is produced from the stored results.
+This section describes how the methods are implemented, which parameters are used, which experiments are run and how every number in this report is produced from the stored results.
 
 \section{Software Structure}
-All code is written in Python~3. It uses NumPy and SciPy for numerics, SciPy's interface to the HiGHS solver~\cite{huangfu2018highs} for the exact association program and the linear bounds, Numba for the ray and blockage geometry, Matplotlib for figures and pytest for tests. Figure~\ref{fig:modules} shows the packages and how data flows between them. Light boxes are the TeraMove baseline, which is used unchanged; dark boxes are new.
+All code is written in Python~3. It uses NumPy and SciPy for numerics, SciPy's interface to the HiGHS solver~\cite{huangfu2018highs} for the exact association program and the linear bounds, Numba for the ray and blockage geometry, Matplotlib for figures and pytest for tests. Figure~\ref{fig:modules} shows the packages and how data flows between them. Light boxes are the TeraMove baseline, which is used unchanged. Dark boxes are new.
 
 \begin{figure}[t]
 \centering
@@ -12,7 +12,7 @@ All code is written in Python~3. It uses NumPy and SciPy for numerics, SciPy's i
 \label{fig:modules}
 \end{figure}
 
-The two stages are separate packages on purpose. \texttt{teramove\_h} is a new simulator with the refined physical model, the Wi-Fi layer, PACE and the escalation. \texttt{teramove\_ext} imports the TeraMove simulator (\texttt{chsr\_sim}) and its experiment code (\texttt{teramove\_eval}) without changing them. A test checks that it reproduces the TeraMove coverages exactly, with a largest difference of 0.0 in all three experiments, so every SafeMove result is computed on the same layouts and crowds as TeraMove. The only shared part is the rate model: bandwidth and spectral efficiency cap are read from the \texttt{teramove\_h} configuration.
+The two stages are separate packages on purpose. \texttt{teramove\_h} is a new simulator with the refined physical model, the Wi-Fi layer, PACE and the escalation. \texttt{teramove\_ext} imports the TeraMove simulator (\texttt{chsr\_sim}) and its experiment code (\texttt{teramove\_eval}) without changing them. A test checks that it reproduces the TeraMove coverages exactly, with a largest difference of 0.0 in all three experiments, so every SafeMove result is computed on the same layouts and crowds as TeraMove. The only shared part is the rate model. Bandwidth and spectral efficiency cap are read from the \texttt{teramove\_h} configuration.
 
 The key data structure of SafeMove is the \emph{gain matrix} $G[a, c]$, the power that cell $c$ receives from AP $a$ at full power with the current crowd. Ray tracing through walls and the crowd is the slow part, so the code caches the part that does not depend on the beam (per AP position and crowd). Switching a beam or changing a power is then cheap, which makes it possible to check a move second by second and to replay it many times inside ESS.
 
@@ -89,8 +89,8 @@ Fitness weights & 0.6, 0.4, bonus 0.5, $\beta = 0.25$, $\gamma = 0.3$ \\
 \subsection{Stage B: SafeMove}
 SafeMove reuses the three TeraMove experiments with the same seeds and crowds. Each experiment gives a set of moves, each with a start layout $L_0$, an end layout $L_1$ and a crowd:
 \begin{itemize}
-  \item \textbf{Tiers:} 30 crowds of 9 clusters; the Tier-4 move from the commissioned layout. Power control is also run on the layout of every tier.
-  \item \textbf{Temporal:} 30 seeds $\times$ 3 consecutive crowd shifts, 90 moves; each starts from the layout left by the previous shift.
+  \item \textbf{Tiers:} 30 crowds of 9 clusters. The Tier-4 move from the commissioned layout. Power control is also run on the layout of every tier.
+  \item \textbf{Temporal:} 30 seeds $\times$ 3 consecutive crowd shifts, 90 moves. Each starts from the layout left by the previous shift.
   \item \textbf{Density:} 3, 6, 9 and 12 clusters, 30 crowds each, 120 moves.
 \end{itemize}
 This gives 240 moves in total. On every move we simulate five schedules, each with its transit rule: TeraMove (all APs at once, plain transit, full power), one at a time, waves, all at once with smart transit and RA-JPS, and SafeMove (ESS, smart transit and RA-JPS). We also run every power rule on $L_0$ and $L_1$: full power, sleep only, JPS with a uniform margin of 0 to 13~dB, a rate floor only, and RA-JPS with $\rho$ from 50\% to 100\%.
@@ -99,7 +99,7 @@ This gives 240 moves in total. On every move we simulate five schedules, each wi
 TeraMove-H is evaluated in six experiments over 30 seeds:
 \begin{itemize}
   \item \textbf{E1, model check:} coverage of the MILP layout on the empty floor under the refined model, and the commissioning step.
-  \item \textbf{E2, main comparison:} 120 people, 1~Gb/s; static network, Wi-Fi only, TeraMove, THz-only cascade, threshold offload, flat PSO, flat GA, TeraMove-H and four ablations.
+  \item \textbf{E2, main comparison:} 120 people, 1~Gb/s. Static network, Wi-Fi only, TeraMove, THz-only cascade, threshold offload, flat PSO, flat GA, TeraMove-H and four ablations.
   \item \textbf{E3, regime map:} 5 demands $\times$ 4 crowd sizes.
   \item \textbf{E4, temporal:} 6 epochs in which crowd clusters drift 1.5~m per epoch.
   \item \textbf{E5, association optimality:} 1800 instances solved by greedy, PACE and the exact ILP.
@@ -108,12 +108,12 @@ TeraMove-H is evaluated in six experiments over 30 seeds:
 Under the refined model, the MILP layout with 60$^\circ$ beams covers 66.2\% of the empty floor. We therefore re-tune its azimuths, widths and heights once for the empty building, keeping the MILP positions. This raises the empty-floor coverage to 100\%, and this commissioned layout is the start of every Stage-A experiment.
 
 \section{Metrics and Statistics}
-Each result is the mean over independent seeds, with a 95\% confidence interval from the Student-$t$ distribution. All methods see the same crowds and draw from the same random streams (common random numbers), so we compare them with the paired Wilcoxon signed-rank test. The main metrics are: coverage and satisfaction; lowest coverage, dip, outage, data lost, duration and handovers of a move; network power, sum and 5th-percentile throughput; and energy and energy per bit.
+Each result is the mean over independent seeds, with a 95\% confidence interval from the Student-$t$ distribution. All methods see the same crowds and draw from the same random streams (common random numbers), so we compare them with the paired Wilcoxon signed-rank test. The main metrics are. Coverage and satisfaction. Lowest coverage, dip, outage, data lost, duration and handovers of a move. Network power, sum and 5th-percentile throughput. And energy and energy per bit.
 
 \section{How the Results Are Produced}
-No number in this report or in the papers is typed by hand. Every experiment writes raw results to JSON files. Separate scripts compute the statistics and write the tables, figures and a file of number macros (\texttt{numbers.tex}) that the papers include. The grey charts of this report are re-plotted from the same JSON files by \texttt{report\_src/make\_figures.py}. The commands are listed in the project README. Run times on our machine were:
+No number in this report or in the papers is typed by hand. Every experiment writes raw results to JSON files. Separate scripts compute the statistics and write the tables, figures and a file of number macros (\texttt{numbers.tex}) that the papers include. The charts of this report are re-plotted from the same JSON files by \texttt{report\_src/make\_figures.py}. The commands are listed in the project README. Run times on our machine were:
 \begin{itemize}
-  \item SafeMove experiments (\texttt{teramove\_ext.run --exp all}): about 25 minutes; ESS plans one move in 34.1~s on average on one CPU core, for its three AP orders.
+  \item SafeMove experiments (\texttt{teramove\_ext.run --exp all}): about 25 minutes. ESS plans one move in 34.1~s on average on one CPU core, for its three AP orders.
   \item TeraMove-H experiments (\texttt{experiments.run\_experiments --exp all}): about 1.4 hours on 22 cores.
   \item Test suite: 67 tests pass in about 18 seconds.
 \end{itemize}

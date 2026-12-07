@@ -1,0 +1,39 @@
+% frontmatter.tex -- title page.
+% Needs these macros defined before \input:
+%   \ReportTitle, \ReportSubtitle, \StudentA, \StudentAID, \StudentB, \StudentBID, \ReportDate
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{2mm}
+\includegraphics[width=30mm]{figures/iit_bhilai_logo.png}\par
+\vspace{6mm}
+{\Large\bfseries Indian Institute of Technology Bhilai}\par
+\vspace{2mm}
+{\large Department of Computer Science and Engineering}\par
+\vspace{9mm}
+{\large B.Tech Project Report}\par
+\vspace{6mm}
+\rule{0.7\textwidth}{0.6pt}\par
+\vspace{6mm}
+{\fontsize{28}{34}\selectfont\bfseries \ReportTitle\par}
+\vspace{5mm}
+{\Large \ReportSubtitle\par}
+\vspace{6mm}
+\rule{0.7\textwidth}{0.6pt}\par
+\vspace{9mm}
+{\large Submitted by}\par\vspace{4mm}
+\begin{tabular}{l@{\hspace{12mm}}r}
+  \large \StudentA & \large \StudentAID \\[2mm]
+  \large \StudentB & \large \StudentBID \\
+\end{tabular}\par
+\vspace{8mm}
+{\large Under the supervision of}\par\vspace{3mm}
+{\large\bfseries Dr.\ Anand M.\ Baswade}\par
+{Department of Computer Science and Engineering, IIT Bhilai}\par
+\vfill
+{\large Academic Year 2026--2027}\par\vspace{2mm}
+{\ReportDate}\par
+\end{titlepage}
+
+\frontmatter
+\pagestyle{plain}

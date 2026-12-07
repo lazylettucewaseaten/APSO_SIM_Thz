@@ -6,17 +6,17 @@ Every new generation of mobile networks has asked for more data rate. Sixth-gene
 
 THz waves, however, behave more like light than like the radio waves used by Wi-Fi today. They lose a lot of energy over distance, they are absorbed by water vapour in the air, and they hardly pass through walls or bodies. To reach a useful distance, a THz access point (AP) must concentrate its power into a narrow beam and needs a clear line of sight (LoS) to the user. Indoors, the main thing that blocks this line of sight is people. A single person standing in the beam can add more than 20~dB of loss~\cite{bilgin19}, which is enough to cut the link.
 
-The usual way to plan a wireless network is to fix the positions of the APs once, before the network is used, so that they cover the floor. This works when the floor is empty, but a building is not empty: people arrive, gather in groups, move between rooms and leave. A layout that covers every corner of an empty floor can lose more than half of its coverage when a crowd gathers in the wrong place. Simply adding more APs to cover every possible crowd is expensive and wastes hardware that is idle most of the time.
+The usual way to plan a wireless network is to fix the positions of the APs once, before the network is used, so that they cover the floor. This works when the floor is empty, but a building is not empty. People arrive, gather in groups, move between rooms and leave. A layout that covers every corner of an empty floor can lose more than half of its coverage when a crowd gathers in the wrong place. Simply adding more APs to cover every possible crowd is expensive and wastes hardware that is idle most of the time.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/crowd_terminal_grey.jpg}
+\includegraphics[width=0.82\textwidth]{figures/crowd_terminal_color.jpg}
 \caption[A crowded indoor space]{A crowded indoor space. Every person in such a crowd is a possible blocker of a THz beam. (Photo: Larry D.\ Moore, CC BY 4.0, via Wikimedia Commons.)}
 \label{fig:crowd}
 \end{figure}
 
 \section{Problem statement}
-We are given an indoor floor, a set of THz APs that have already been placed by an earlier optimization study (the MILP baseline, Chapter~\ref{ch:background}), and a map of where people are at the current moment. The APs can be adjusted in several ways: their beams can be steered electronically, their heights can be changed with a small lift, and, if the building has ceiling rails, they can be moved to a new position on the ceiling. Each kind of adjustment has a different cost: steering a beam is almost free, while moving an AP across the room takes time, energy and wears the hardware.
+We are given an indoor floor, a set of THz APs that have already been placed by an earlier optimization study (the MILP baseline, Section~\ref{ch:background}), and a map of where people are at the current moment. The APs can be adjusted in several ways. Their beams can be steered electronically, their heights can be changed with a small lift, and, if the building has ceiling rails, they can be moved to a new position on the ceiling. Each kind of adjustment has a different cost. Steering a beam is almost free, while moving an AP across the room takes time, energy and wears the hardware.
 
 \begin{keybox}[Problem in one sentence]
 When a crowd shift lowers the coverage of the THz network below a target (90\% of users), find a new configuration of the APs that restores the target, using the cheapest kind of adjustment that is enough, and move the APs as little as possible.
@@ -59,4 +59,4 @@ The project ran from July to November 2026. Figure~\ref{fig:timeline} shows the 
 \end{figure}
 
 \section{Organisation of the report}
-Chapter~\ref{ch:background} explains the background and the MILP baseline on which this project is built. Chapter~\ref{ch:related} reviews related work. Chapter~\ref{ch:model} describes the system model and states the problem. Chapter~\ref{ch:method} presents the TeraMove framework and its algorithms. Chapter~\ref{ch:setup} describes the implementation and the simulation setup, and Chapter~\ref{ch:results} the results. Chapter~\ref{ch:discussion} discusses practical use, limitations and future work, and Chapter~\ref{ch:conclusion} concludes.
+Section~\ref{ch:background} explains the background and the MILP baseline on which this project is built. Section~\ref{ch:related} reviews related work. Section~\ref{ch:model} describes the system model and states the problem. Section~\ref{ch:method} presents the TeraMove framework and its algorithms. Section~\ref{ch:setup} describes the implementation and the simulation setup, and Section~\ref{ch:results} the results. Section~\ref{ch:conclusion} concludes the report.

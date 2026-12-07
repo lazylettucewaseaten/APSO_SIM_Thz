@@ -1,0 +1,49 @@
+\chapter{Introduction}\label{ch:intro}
+
+\section{Motivation}
+Sixth-generation (6G) wireless networks are expected to carry immersive extended reality, holographic calls and digital twins. These need tens to hundreds of gigabits per second per user. The terahertz (THz) band, from 0.1 to 10~THz, has the wide contiguous bandwidth that such rates need~\cite{akyildiz2014thz}. In this project we work at 300~GHz with a 10~GHz channel.
+
+THz signals, however, behave almost like light. The free-space loss is high, water vapour in the air absorbs part of the signal, and the links need narrow, highly directional beams with a clear line of sight (LoS). A single person who stands between the access point (AP) and the user can add 20~dB or more of loss~\cite{bilgin2019human}. Indoors, the people who use the network are also the main cause of blockage. When a crowd gathers in one part of a hall, the APs that were placed for an empty floor can lose most of their users.
+
+Our research group has studied this problem in two earlier steps. First, a mixed-integer linear program (MILP) chose the 3D positions, heights and beam directions of the APs for an empty building, using as few APs as possible~\cite{milp2026}. Second, the TeraMove project (Project~1 of this research line) made the layout react to the crowd~\cite{teramove2026}. When a sensed crowd lowers the coverage below 90\%, TeraMove first steers the beams, then changes AP heights and, as a last step, moves the APs on ceiling rails. The search is done by a tiered particle swarm optimizer (HPSO). TeraMove restores the coverage from 44.0\% to 99.0\% in dense crowds.
+
+TeraMove judges an adaptation by the layout it reaches. This leaves several practical questions open, and they are the starting point of this project:
+\begin{itemize}
+  \item Before any AP moves, can cheaper electronic steps solve the problem? These steps are connecting users to other APs, adding a Wi-Fi fallback and lowering power.
+  \item A Tier-4 move takes more than a minute at a rail speed of 0.2~m/s. What happens to the users while the APs travel?
+  \item Many APs are left idle by a crowd but still transmit at full power. How much power can be saved, and what does it cost in throughput?
+  \item Which AP should serve each user, and does a smarter association help?
+\end{itemize}
+
+\section{Problem Statement}
+Given an indoor THz network of movable APs, a crowd that blocks links, and the TeraMove placement method, we want to design control methods that
+\begin{enumerate}
+  \item serve as many users as possible at their demanded rate using electronic steps (association, sleep and power control) before moving any hardware;
+  \item when APs must move, keep the service during the move at least as good as before the move started;
+  \item use as little radio and motor energy as possible without losing coverage, and with a small, controlled loss of throughput.
+\end{enumerate}
+We address these goals with one control framework, SafeMove, on one floor plan, one crowd model and one AP deployment. Its hybrid association and power control part, TeraMove-H, chooses the association and the power over THz and Wi-Fi APs for a given crowd and decides whether APs must move at all. Its move control part decides how the network goes from the old layout to the new one, and sets the power of the network during and after the move.
+
+\section{Objectives}
+The objectives of the project were:
+\begin{enumerate}
+  \item To build a hybrid THz and Wi-Fi network model with discrete human bodies, airtime sharing and per-user rate demands, and to refine the physical model of the simulator.
+  \item To pose user association under airtime budgets as an optimization problem and to design a fast algorithm that finds, and can prove, the optimal association.
+  \item To add minimum-power control and sleep with a guarantee that no served user is lost.
+  \item To prove when the simple strongest-AP association is already optimal.
+  \item To design a move scheduler that keeps the coverage during a move at or above its value before the move, without making the move much longer.
+  \item To design a power control rule that saves energy with a small throughput loss, and to measure throughput, handovers and energy during and after every move.
+  \item To evaluate all methods against TeraMove and other baselines on the same crowds, with confidence intervals and paired statistical tests.
+\end{enumerate}
+
+\section{Contributions}
+The main contributions are the following.
+\begin{itemize}
+  \item \textbf{A hybrid THz and Wi-Fi network model.} We re-implemented the physical model with an energy-conserving sector antenna gain, the ITU-R absorption value, discrete human bodies with an exact ray test, self-blocking by the user's own body and per-room ceiling rails. On top of it we added four Wi-Fi~6 APs, airtime sharing and a rate demand for every user.
+  \item \textbf{The PACE association algorithm.} We formulate user association under airtime budgets as a generalized assignment problem and show that it is NP-complete. PACE combines slot cuts, Lagrangian airtime prices and ejection chains, and it can certify its own answer. It reaches the exact optimum in 99.4\% of 1800 test instances and certifies optimality in 82.3\% of them, in under a millisecond.
+  \item \textbf{Minimum-power control inside a re-association-first escalation.} TeraMove-H tries re-association, then sleep and Yates minimum-power control with airtime-based SINR targets, then beam changes, and only then moves APs. The power step provably keeps every served user. It cuts THz transmit power by 62.1\%, and TeraMove-H satisfies 84.4\% of users at 1~Gb/s against 44.8\% for the static network.
+  \item \textbf{A proof of optimal association in the single-channel THz model.} At an SINR threshold of 0~dB or more, the strongest-AP rule is the optimal and unique association for every layout and power vector.
+  \item \textbf{The ESS move scheduler with smart transit.} ESS gives each AP the earliest start time that keeps coverage at its value before the move, and smart transit lets a moving AP switch to its new beam on the way. Together they keep the coverage at or above its starting value in 99\% of 240 moves, with a move only 1.04 times as long as moving all APs at once.
+  \item \textbf{The RA-JPS power control rule.} RA-JPS puts idle APs to sleep and gives each user an SINR target that keeps a share of its own rate. It saves 25.1\% of the network power for a 3.1\% throughput loss, against 8.8\% for a uniform 3~dB margin.
+  \item \textbf{A move simulator and a full evaluation.} We built a simulator that follows coverage, throughput, handovers and energy at every second of a move, and evaluated all methods against TeraMove and other baselines on the same crowds, with 95\% confidence intervals and paired tests. The software has about 6,000 lines of new Python code, and the work is written up in two research papers.
+\end{itemize}

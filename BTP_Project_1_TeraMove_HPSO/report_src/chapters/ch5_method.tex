@@ -22,16 +22,16 @@ where $N_{\max}$ is the typical number of points returned by one person. In our 
 \label{sec:cascade}
 Moving an AP interrupts its users, takes time and energy and wears the mechanics. TeraMove therefore unlocks more degrees of freedom only when the simpler ones are not enough (Figure~\ref{fig:ladder}):
 \begin{description}[font=\normalfont\bfseries,leftmargin=1.5em,style=nextline]
-\item[Tier 1: check.] If the density-weighted coverage of the current layout is at least 90\%, nothing is done. This avoids needless computation and movement.
-\item[Tier 2: beam steering.] Only the azimuth $\phi_a$ and the beamwidth $\theta_a$ of each AP may change. These are electronic adjustments and no AP moves, but a link that is blocked by a person stays blocked, and a wider beam has less gain.
-\item[Tier 3: height adjustment.] The mounting height $z_a \in [2.0, 3.0]$~m may also change. This needs a small vertical move and takes seconds. A higher AP shortens the part of the link below head height (Figure~\ref{fig:blockage}), but people close to the user still block it, and the 3~m ceiling limits the gain.
-\item[Tier 4: full 3D repositioning.] As a last resort the horizontal position $(x_a, y_a)$ is also unlocked, and the APs can be moved anywhere on the ceiling rails.
+\item[Tier 1. Check.] If the density-weighted coverage of the current layout is at least 90\%, nothing is done. This avoids needless computation and movement.
+\item[Tier 2. Beam steering.] Only the azimuth $\phi_a$ and the beamwidth $\theta_a$ of each AP may change. These are electronic adjustments and no AP moves, but a link that is blocked by a person stays blocked, and a wider beam has less gain.
+\item[Tier 3. Height adjustment.] The mounting height $z_a \in [2.0, 3.0]$~m may also change. This needs a small vertical move and takes seconds. A higher AP shortens the part of the link below head height (Figure~\ref{fig:blockage}), but people close to the user still block it, and the 3~m ceiling limits the gain.
+\item[Tier 4. Full 3D repositioning.] As a last resort the horizontal position $(x_a, y_a)$ is also unlocked, and the APs can be moved anywhere on the ceiling rails.
 \end{description}
 
 \begin{figure}[h]
 \centering
 \includegraphics[width=0.95\textwidth]{diagrams/d_ladder.pdf}
-\caption[The four tiers as a ladder of cost]{The four tiers as a ladder: each step unlocks more freedom at a higher cost (typical movement and time).}
+\caption[The four tiers as a ladder of cost]{The four tiers as a ladder. Each step unlocks more freedom at a higher cost (typical movement and time).}
 \label{fig:ladder}
 \end{figure}
 
@@ -62,7 +62,7 @@ Algorithm~\ref{alg:cascade} gives the cascade in pseudocode and Figure~\ref{fig:
 
 \section{Tier-constrained particle swarm optimization (HPSO)}
 \label{sec:pso}
-All three active tiers use the same PSO engine. A particle encodes the full configuration of all APs, five numbers per AP. A tier is expressed by \emph{locking} dimensions: the velocity of a locked dimension is set to zero, so the particle cannot change it (Figure~\ref{fig:particle}). This is why we call the method hierarchical or tier-constrained PSO (HPSO).
+All three active tiers use the same PSO engine. A particle encodes the full configuration of all APs, five numbers per AP. A tier is expressed by \emph{locking} dimensions. The velocity of a locked dimension is set to zero, so the particle cannot change it (Figure~\ref{fig:particle}). This is why we call the method hierarchical or tier-constrained PSO (HPSO).
 
 \begin{figure}[h]
 \centering
@@ -106,15 +106,15 @@ One particle always starts at the current configuration, which guarantees that a
 \begin{algobox}{2: Tier-constrained PSO for tier $k$\label{alg:pso}}
 \begin{pseudo}
 \PI{0} \KW{Input:} start layout $\mathbf{r}^0$, density $D_h$, unlocked dimensions $\mathcal{F}_k$, swarm size $S$, iterations $T$
-\PI{0} create $S$ particles: one at $\mathbf{r}^0$; for Tier 4 also one greedy seed, $S/3$ near $\mathbf{r}^0$, rest random
-\PI{0} evaluate $F$ for every particle; set $p_i^{\text{best}}$ and $g^{\text{best}}$
+\PI{0} create $S$ particles: one at $\mathbf{r}^0$. For Tier 4 also one greedy seed, $S/3$ near $\mathbf{r}^0$, rest random
+\PI{0} evaluate $F$ for every particle. Set $p_i^{\text{best}}$ and $g^{\text{best}}$
 \PI{0} \KW{for} $t = 1, \dots, T$ \KW{do}
 \PI{1} $w \gets 0.9 - 0.5\, t / T$ \CM{linearly decreasing inertia}
 \PI{1} \KW{for} each particle $i$ \KW{do}
-\PI{2} update velocity $v_i$; set $v_{i,d} \gets 0$ for every locked dimension $d \notin \mathcal{F}_k$
-\PI{2} clamp $v_i$; $x_i \gets x_i + v_i$; keep positions inside the floor
+\PI{2} update velocity $v_i$. Set $v_{i,d} \gets 0$ for every locked dimension $d \notin \mathcal{F}_k$
+\PI{2} clamp $v_i$; $x_i \gets x_i + v_i$. Keep positions inside the floor
 \PI{2} round $z, \phi, \theta$ to the candidate values
-\PI{2} evaluate $F(x_i)$ with Eq.~(\ref{eq:fitness}); update $p_i^{\text{best}}$ and $g^{\text{best}}$
+\PI{2} evaluate $F(x_i)$ with Eq.~(\ref{eq:fitness}). Update $p_i^{\text{best}}$ and $g^{\text{best}}$
 \PI{1} \KW{end for}
 \PI{0} \KW{end for}
 \PI{0} \KW{return} $g^{\text{best}}$
@@ -123,7 +123,7 @@ One particle always starts at the current configuration, which guarantees that a
 
 \section{Crowd-aware greedy seed}
 \label{sec:greedy}
-A random swarm rarely finds a good full-floor layout in 20 iterations, because the search space is very large. We therefore give Tier~4 one well-informed starting point. The greedy layout adds APs one at a time. The candidates are every cell centre, three heights (2.0, 2.6 and 3.0~m), all eight azimuths and three beamwidths ($60^\circ$, $90^\circ$, $120^\circ$). At each step the candidate that adds the most density-weighted coverage is kept, until there are as many APs as before (Figure~\ref{fig:greedy}). The Hungarian step then matches the greedy positions to the current APs. The greedy layout is only a seed: the swarm is free to improve on it or to ignore it.
+A random swarm rarely finds a good full-floor layout in 20 iterations, because the search space is very large. We therefore give Tier~4 one well-informed starting point. The greedy layout adds APs one at a time. The candidates are every cell centre, three heights (2.0, 2.6 and 3.0~m), all eight azimuths and three beamwidths ($60^\circ$, $90^\circ$, $120^\circ$). At each step the candidate that adds the most density-weighted coverage is kept, until there are as many APs as before (Figure~\ref{fig:greedy}). The Hungarian step then matches the greedy positions to the current APs. The greedy layout is only a seed. The swarm is free to improve on it or to ignore it.
 
 \begin{figure}[h]
 \centering
@@ -151,7 +151,7 @@ Tiers 3 and 4 return a set of new AP configurations but not which physical AP sh
 \begin{equation}
 \sigma^* = \arg\min_{\sigma} \sum_{i=1}^{n} \lVert r_i - r'_{\sigma(i)} \rVert .
 \end{equation}
-Because the coverage of a layout does not depend on which AP stands where, this step never changes the coverage; it only reduces the movement (Figure~\ref{fig:hung}).
+Because the coverage of a layout does not depend on which AP stands where, this step never changes the coverage. It only reduces the movement (Figure~\ref{fig:hung}).
 
 \begin{figure}[h]
 \centering
@@ -171,7 +171,7 @@ Because the coverage of a layout does not depend on which AP stands where, this 
 \end{algobox}
 
 \section{User association}
-All coverage values assume \emph{best-server re-association}: after every change, each user connects to the AP with the strongest signal for the current crowd. This evaluation-time association is separate from the design-time association $Y_{u,a}$ of the MILP. In Chapter~\ref{ch:results} we also evaluate a static layout that keeps the MILP association, to check whether re-association alone could recover the lost coverage.
+All coverage values assume \emph{best-server re-association}: after every change, each user connects to the AP with the strongest signal for the current crowd. This evaluation-time association is separate from the design-time association $Y_{u,a}$ of the MILP. In Section~\ref{ch:results} we also evaluate a static layout that keeps the MILP association, to check whether re-association alone could recover the lost coverage.
 
 \section{Methods used for comparison}
 To show that the benefit comes from the tiered design and not from simply running a strong optimizer, we compare TeraMove with:

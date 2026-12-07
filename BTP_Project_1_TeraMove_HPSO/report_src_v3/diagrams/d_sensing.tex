@@ -1,0 +1,10 @@
+\input{_head}
+\begin{tikzpicture}[node distance=5mm and 8mm]
+\node[bx,text width=26mm] (l) {3D LiDAR\\point cloud};
+\node[bx,text width=28mm,right=of l] (b) {Remove static\\background (walls,\\furniture)};
+\node[bx,text width=28mm,right=of b] (c) {Count moving points\\$N_{\text{dyn}}(c)$ in each\\1 m $\times$ 1 m column};
+\node[bxd,text width=30mm,right=of c] (d) {$D_h(c) = \min\!\big(1, \tfrac{N_{\text{dyn}}(c)}{N_{\max}}\big)$};
+\draw[ar] (l)--(b); \draw[ar] (b)--(c); \draw[ar] (c)--(d);
+\node[lbl,below=3mm of d,text width=38mm,align=center] {used as blocking chance\\and as user demand weight};
+\end{tikzpicture}
+\end{document}

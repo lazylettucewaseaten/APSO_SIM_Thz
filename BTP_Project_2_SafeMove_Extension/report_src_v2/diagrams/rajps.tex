@@ -1,0 +1,13 @@
+% RA-JPS three steps.
+\begin{tikzpicture}[node distance=5mm and 7mm]
+\node[term, text width=30mm] (in) {Gains $P_{c,a}$ of the current layout};
+\node[bx, right=of in, text width=36mm] (s1) {\textbf{1. Sleep}\\APs that serve no covered crowd cell switch off};
+\node[bx, right=of s1, text width=40mm] (s2) {\textbf{2. Targets}\\per cell: keep share $\rho$ of its rate and the floor $R_{\min}$, never above full-power SINR};
+\node[bxd, below=8mm of s2, text width=40mm] (s3) {\textbf{3. Yates}\\$p_a \leftarrow \max_c t_c\,(N_0 + I_c)/P_{c,a}$\\repeat until stable};
+\node[term, left=of s3, text width=36mm] (out) {Lowest powers: same coverage, no handover};
+\draw[ar] (in) -- (s1);
+\draw[ar] (s1) -- (s2);
+\draw[ar] (s2) -- (s3);
+\draw[ar] (s3) -- (out);
+\draw[ard] ([yshift=-2mm]s3.east) -- ++(5mm,0) |- node[lbl, pos=0.25, right] {loop} ([yshift=2mm]s3.east);
+\end{tikzpicture}
