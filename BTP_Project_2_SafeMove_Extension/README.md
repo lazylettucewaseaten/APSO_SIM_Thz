@@ -8,10 +8,6 @@
 |---|---|
 | Team | Arpit Kumar (12340350), Saurav Gupta (12341940) |
 | Supervisor | Dr. Anand M. Baswade |
-| Report | [`Report_v4.pdf`](Report_v4.pdf) (latest, source in `report_src_v4/`) · earlier versions [`Report_v3.pdf`](Report_v3.pdf), [`Report_v2.pdf`](Report_v2.pdf) and [`Report.pdf`](Report.pdf) |
-| Presentation | [`Presentation.pptx`](Presentation.pptx) (PDF: [`Presentation.pdf`](Presentation.pdf)) |
-| Project paper | [`Paper_v2.pdf`](Paper_v2.pdf) (latest, source in `paper/project_paper_v2/`) · earlier version [`Paper.pdf`](Paper.pdf) |
-| Papers | SafeMove: [`paper/main.pdf`](paper/main.pdf) · TeraMove-H: [`paper/teramove_h/main.pdf`](paper/teramove_h/main.pdf) · Association proof: [`paper/association_proof/association_proof.pdf`](paper/association_proof/association_proof.pdf) |
 
 ## Summary
 
@@ -42,7 +38,7 @@ See [`results/RESULTS.md`](results/RESULTS.md).
 
 | Baseline | Location | What we take from it |
 |---|---|---|
-| **MILP placement of THz APs** (prior study) | [`baseline/milp_code/`](baseline/milp_code/), [`baseline/MILP_baseline_paper.pdf`](baseline/MILP_baseline_paper.pdf) | The 14-AP layout (positions, heights, azimuths), the floor plan, the 5 dB SINR threshold |
+| **MILP placement of THz APs** (prior study) | [`baseline/milp_code/`](baseline/milp_code/) | The 14-AP layout (positions, heights, azimuths), the floor plan, the 5 dB SINR threshold |
 | **TeraMove: 4-tier HPSO cascade** (Project 1, Ashish Ranjan and Arpit Bhomia) | [`code/chsr_sim/`](code/chsr_sim/), [`code/teramove_eval/`](code/teramove_eval/) | The simulator (channel, crowd, SINR), the tier-constrained PSO, the greedy seed, the Hungarian matching and the Tiers / Temporal / Density experiments, used unchanged |
 
 **New in this project:** the TeraMove-H simulator and methods (`code/teramove_h/`: hybrid THz/Wi-Fi
@@ -57,11 +53,8 @@ accounting), the association proof, 67 tests, two papers, the report and the sli
 ```
 BTP_Project_2_SafeMove_Extension/
 ├── README.md                  this file
-├── Report.pdf                 B.Tech project report (45 pages)
-├── Presentation.pptx / .pdf   final presentation (30 min)
 ├── baseline/                  MILP placement study (prior work)
-│   ├── milp_code/             MILP code (PuLP): SINR/coverage, beamwidth, height, mobility studies
-│   └── MILP_baseline_paper.pdf
+│   └── milp_code/             MILP code (PuLP): SINR/coverage, beamwidth, height, mobility studies
 ├── code/
 │   ├── chsr_sim/              TeraMove simulator and HPSO (baseline, unchanged)
 │   ├── teramove_eval/         TeraMove experiments and stored results (baseline, unchanged)
@@ -73,7 +66,7 @@ BTP_Project_2_SafeMove_Extension/
 │   ├── tests/                 Stage A and simulator tests
 │   ├── requirements.txt
 │   └── pytest.ini
-├── paper/                     SafeMove paper (main.tex/pdf, numbers.tex, figures)
+├── paper/                     SafeMove paper (LaTeX source, numbers, figures)
 │   ├── teramove_h/            TeraMove-H paper
 │   └── association_proof/     proof that the strongest AP is the optimal association
 ├── results/                   RESULTS.md, RESULTS_detailed.md, figures (colour)
@@ -102,7 +95,7 @@ BTP_Project_2_SafeMove_Extension/
 | `code/teramove_ext/make_assets.py` | Stage B figures and detailed results tables |
 | `code/teramove_ext/make_paper.py` | `paper/numbers.tex` and the SafeMove paper figures |
 | `report_src/make_figures.py` | Colour figures of the report |
-| `presentation_src/build_deck.py` | Builds `Presentation.pptx` |
+| `presentation_src/build_deck.py` | Builds the slide deck |
 
 ## Setup and how to run
 
@@ -140,9 +133,9 @@ Report and slides (from the project folder):
 
 ```bash
 python report_src/make_figures.py                          # report charts from the stored JSON
-cd report_src && pdflatex main.tex && pdflatex main.tex    # Report
-cd ../presentation_src && sh build_diagrams.sh && python build_deck.py   # Presentation.pptx
-soffice --headless --convert-to pdf ../Presentation.pptx --outdir ..    # Presentation.pdf
+cd report_src && pdflatex main.tex && pdflatex main.tex    # report
+cd ../presentation_src && sh build_diagrams.sh && python build_deck.py   # slide deck
+soffice --headless --convert-to pdf ../*.pptx --outdir ..                # PDF of the slides
 ```
 
 The report uses Times (as in IEEE publications). The slides use the free font *EB Garamond*.
